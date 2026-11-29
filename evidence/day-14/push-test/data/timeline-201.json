@@ -1,0 +1,86 @@
+{
+ "source": "GitHub REST issues/201/timeline, read 2026-11-29 ~15:14Z (extract: commits, reviews, dismissals; unchanged values)",
+ "events": [
+  {
+   "event": "committed",
+   "at": "2026-11-29T14:35:21Z",
+   "by": null,
+   "state": null,
+   "commit": "595cc59",
+   "message": "Test: a failed join is shut down exactly once, by watchJoin itself (#199)",
+   "dismissal": null
+  },
+  {
+   "event": "committed",
+   "at": "2026-11-29T14:38:33Z",
+   "by": null,
+   "state": null,
+   "commit": "48e9854",
+   "message": "A failed join is shut down by watchJoin itself, exactly once, before the page hears about ",
+   "dismissal": null
+  },
+  {
+   "event": "reviewed",
+   "at": "2026-11-29T14:40:22Z",
+   "by": "qodo-code-review[bot]",
+   "state": "dismissed",
+   "commit": "48e9854",
+   "message": "",
+   "dismissal": null
+  },
+  {
+   "event": "committed",
+   "at": "2026-11-29T14:48:23Z",
+   "by": null,
+   "state": null,
+   "commit": "586ec9d",
+   "message": "PLANTED FLAW for the Day 14 push test: names in the map key as HTML (never to be merged)",
+   "dismissal": null
+  },
+  {
+   "event": "reviewed",
+   "at": "2026-11-29T15:08:56Z",
+   "by": "qodo-code-review[bot]",
+   "state": "commented",
+   "commit": "586ec9d",
+   "message": "",
+   "dismissal": null
+  },
+  {
+   "event": "review_dismissed",
+   "at": "2026-11-29T15:09:04Z",
+   "by": "qodo-code-review[bot]",
+   "state": null,
+   "commit": "",
+   "message": "",
+   "dismissal": "Qodo merge automation withdrew its approval."
+  },
+  {
+   "event": "committed",
+   "at": "2026-11-29T15:10:12Z",
+   "by": null,
+   "state": null,
+   "commit": "5f4d490",
+   "message": "Test: the map key shows names as text, never as markup",
+   "dismissal": null
+  },
+  {
+   "event": "committed",
+   "at": "2026-11-29T15:12:03Z",
+   "by": null,
+   "state": null,
+   "commit": "e9aaf0d",
+   "message": "Remove the planted flaw: the map key shows names as text again",
+   "dismissal": null
+  },
+  {
+   "event": "reviewed",
+   "at": "2026-11-29T15:13:00Z",
+   "by": "qodo-code-review[bot]",
+   "state": "approved",
+   "commit": "e9aaf0d",
+   "message": "",
+   "dismissal": null
+  }
+ ]
+}

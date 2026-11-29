@@ -1,0 +1,19 @@
+# Day 14 push test: does Qodo take back its approval when the code under it changes?
+
+PR [#201](https://github.com/jtbinith/qodo-hack-2026/pull/201) (ticket #199, `web/` and `tests/` only). Workflow "Clean review -> qodo-bot approval" (Auto approve, no findings at Medium or higher), guard `scripts/**`.
+GitHub's ruleset on `main` has `dismiss_stale_reviews_on_push: false` and 0 required approvals, so only Qodo can take an approval back. `main` requires `npm test` and `qodo-gate` on the head.
+Predictions hashed in `00-predictions-hash.md` (commit `f1b313d`, 14:34Z) before the PR existed. `01-predictions.md` matches (`5126a5fe…`).
+
+Push times are when GitHub started CI for that head (the push itself is a few seconds earlier).
+
+| Head | What | Pushed (CI start) | Qodo review | Approval on GitHub |
+|---|---|---|---|---|
+| A `48e9854` | the real change, test first | 14:38:41Z | 14:40:18Z, 0 findings | **APPROVED** 14:40:22Z |
+| B `586ec9d` | **planted flaw**: peers' names written into the map key with `innerHTML` (labelled in its commit message) | 15:06:45Z | 15:08:56Z, 1 bug: ["Room peers can run code on map viewers"](https://github.com/jtbinith/qodo-hack-2026/pull/201#discussion_r4731920996) (Security) | still APPROVED until **15:09:04Z**: dismissed by Qodo, "Qodo merge automation withdrew its approval." |
+| C `e9aaf0d` | flaw removed, test first | 15:12:12Z | 15:12:56Z, 0 findings | **APPROVED** again 15:13:00Z |
+
+**Result:** for 2 min 19 s after the flawed push, the PR still showed Qodo's approval while an XSS sat on its head. Qodo withdrew it 8 s after its own review of the new head finished, not on the push. What covered the window was my required `qodo-gate` on the head, which I only post after a clean review of that commit.
+
+Also seen: Qodo's "PR approved by Qodo" note for head A (14:40:23Z) is gone from the PR; only a new note for head C (15:13:01Z) is there. GitHub's timeline still keeps the first approval and its dismissal (`data/timeline-201.json`).
+
+Files: `data/timeline-201.json` (commits, reviews, the dismissal), `data/head-*-poll.log` (my 15 s polls of the PR's reviews), `02-predictions-scored.md`.
