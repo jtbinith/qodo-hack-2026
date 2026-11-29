@@ -158,3 +158,9 @@ test('the page no longer shuts a failed join down itself, so it cannot happen tw
   const failed = html.slice(html.indexOf('watchJoin(attempt, {'), html.indexOf("toast('Couldn’t join the room. Try again');"));
   assert.doesNotMatch(failed.slice(failed.indexOf('failed: () => {')), /attempt\.leave\(\)/);
 });
+
+test('the map key shows names as text, never as markup (Day 14 push test: the planted flaw comes out)', () => {
+  const html = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
+  assert.match(html, /\$\('mapkey'\)\.textContent = \[`You = \$\{name\}’s/);
+  assert.doesNotMatch(html, /\$\('mapkey'\)\.innerHTML/);
+});
