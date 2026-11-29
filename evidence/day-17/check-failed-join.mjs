@@ -7,7 +7,7 @@ import { chromium } from 'playwright';
 import { randomBytes } from 'node:crypto';
 import { serve } from '../../tests/serve.mjs';
 
-const HANG = process.argv.includes('--hang');
+const HANG = process.argv.includes('--hang'), SHOT = process.argv.find((a) => a.startsWith('--shot='))?.slice(7);
 const server = await serve(0);
 const BASE = `http://127.0.0.1:${server.address().port}/index.html`;
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -56,6 +56,7 @@ try {
   if (!HANG) await page.waitForFunction(() => window.__late >= 1, null, { timeout: 5000 });
   await new Promise((r) => setTimeout(r, 500));
   const s = await read();
+  if (SHOT) await page.screenshot({ path: SHOT, mask: [page.locator('#code')], maskColor: '#9aa0a6' });   // the room code is covered
   console.log(`room server: faked in the page; requests off 127.0.0.1 blocked: ${off.length} (${[...new Set(off)].join(', ') || 'none'})`);
   console.log(`state ${HANG ? 'after the time limit' : 'after the late SUBSCRIBED'}:`, JSON.stringify({ ...s, url: s.url.replace(/127\.0\.0\.1:\d+/, '127.0.0.1:<port>'), lobbyBackAfterSeconds: Number(backAfter) }));
   check(s.lobby && s.code === room, `the lobby is back with the code filled in (${s.lobby}, ${s.code === room})`);
