@@ -26,3 +26,11 @@ Qodo's review of #203 at 15:28:26Z, same commit: **2 action-required findings** 
 - "Failed join is shut down before the page's failure handler runs": **wrong**. It cites "Compliance 5033042 … `failed()` runs before shutdown", a criterion Qodo generated; ticket #199 says the opposite ("`watchJoin` shutting the attempt down itself before `failed`"). Dismissed as a false positive at 15:38Z with the owner's go.
 
 After the dismissal, no qodo-bot approval in 8 minutes and no new Qodo review of `6c712ad`; `qodo-gate` success, posted by me. So prediction 7 (a dismissal stops the auto-approval) stays **consistent, not confirmed**: there was also no fresh review for Qodo to approve on.
+
+## Correction (29 Nov, ~16:20Z): Qodo was right, I was wrong to dismiss
+I judged the second #203 finding against an older copy of ticket #199. The ticket changed between Qodo's two reviews of `48e9854`:
+- 14:40:18Z: Qodo's clean review on #201.
+- 14:46:24Z: I added two Decisions to #199 (answering my factory's questions), including "`failed()` runs first, so the lobby and the toast always come back, then the shutdown. If the shutdown throws, catch it and log it."
+- 15:28:26Z: Qodo's review on #203 of the same commit, with the updated ticket: both findings follow those new lines (the order and the logged error).
+
+So the "two verdicts" came from the ticket changing, and both findings were right. My dismissal of e2bf9563 was wrong. The code now follows the ticket: [#205](https://github.com/jtbinith/qodo-hack-2026/pull/205), `failed()` first, then the shutdown, test first.
