@@ -2256,7 +2256,7 @@ function drawMap(cv, hot = null, lay = layout, drag = null) {
 function openMap() {
   const all = [id, ...others()], apart = others().filter((k) => (layout.group[k] || k) !== (layout.group[id] || id));
   $('maptitle').textContent = `${$('heapname').textContent} · ${all.length} screen${all.length === 1 ? '' : 's'}`;
-  $('mapkey').innerHTML = [`You = ${name}’s ${deviceKind({ w: W, h: H })}`, ...apart.map((k) => `${nameOf(k)} isn’t joined yet`)].join(' · ');
+  $('mapkey').textContent = [`You = ${name}’s ${deviceKind({ w: W, h: H })}`, ...apart.map((k) => `${nameOf(k)} isn’t joined yet`)].join(' · ');
   $('maparrange').hidden = !others().length; $('mapask').hidden = true;
   $('maphint').textContent = !others().length ? '' : net.leader === id ? 'Drag a screen next to another to move it. Each person is asked first.' : 'Drag your screen next to another to move it.';
   openSheet('mapbox'); requestAnimationFrame(() => drawMap($('mapcv')));
