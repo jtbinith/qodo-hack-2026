@@ -1,0 +1,12 @@
+# check-failed-join.mjs on 7f129de (PR #154 merge), 2026-11-29T12:44:14Z
+$ node evidence/day-17/check-failed-join.mjs
+room server: faked in the page; requests off 127.0.0.1 blocked: 0 (none)
+state after the late SUBSCRIBED: {"lobby":true,"code":"TATT5PJKMZ","url":"http://127.0.0.1:<port>/index.html?room=TATT5PJKMZ&auto","stored":null,"invite":false,"toast":"Couldn’t join the room. Try again","status":"live","late":1,"attempts":1,"removed":1,"lobbyBackAfterSeconds":0.4}
+PASS the lobby is back with the code filled in (true, true)
+PASS the address bar keeps the code (true)
+PASS nothing is stored for this tab (null)
+PASS Invite stays hidden (true)
+PASS the toast says "Couldn’t join the room. Try again"
+PASS the failed attempt was shut down: removeChannel called 1 time(s)
+PASS the late SUBSCRIBED did arrive (1)
+exit=0

@@ -1,0 +1,35 @@
+# Mutations on 7f129de, each put back with git checkout web/ afterwards, 2026-11-29T12:44:28Z
+# Each: my check (node evidence/day-17/check-failed-join.mjs) and the factory's unit tests for this code (node --test tests/invite.test.mjs)
+
+## M1: watchJoin keeps reporting after it has finished (the once guard removed)
+-    if (done || ev !== 'status') return;
++    if (ev !== 'status') return;
+$ node evidence/day-17/check-failed-join.mjs
+PASS the lobby is back with the code filled in (true, true)
+FAIL the address bar keeps the code (false)
+FAIL nothing is stored for this tab (WAB7ZJ4Q77)
+FAIL Invite stays hidden (false)
+PASS the toast says "Couldn’t join the room. Try again"
+PASS the failed attempt was shut down: removeChannel called 1 time(s)
+PASS the late SUBSCRIBED did arrive (1)
+exit=1
+$ node --test tests/invite.test.mjs
+ℹ tests 15
+ℹ pass 9
+ℹ fail 6
+
+## M2: a failed attempt isn't shut down (attempt.leave() removed)
+-      attempt.leave();
+$ node evidence/day-17/check-failed-join.mjs
+PASS the lobby is back with the code filled in (true, true)
+PASS the address bar keeps the code (true)
+PASS nothing is stored for this tab (null)
+PASS Invite stays hidden (true)
+PASS the toast says "Couldn’t join the room. Try again"
+FAIL the failed attempt was shut down: removeChannel called 0 time(s)
+PASS the late SUBSCRIBED did arrive (1)
+exit=1
+$ node --test tests/invite.test.mjs
+ℹ tests 15
+ℹ pass 15
+ℹ fail 0
