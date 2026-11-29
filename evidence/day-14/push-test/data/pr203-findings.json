@@ -1,0 +1,68 @@
+{
+ "source": "qodo read pr-review-session findings --pr-url .../pull/203 --extended --json, read 2026-11-29 ~15:30Z (the two findings, unchanged values)",
+ "findings": [
+  {
+   "id": "83b1d05b-3219-4542-8bd1-bdbbbcd20fd0",
+   "title": "A throwing shutdown escapes the join listener without being logged",
+   "action_level": "action_required",
+   "category": "Reliability",
+   "description": "`fail` wraps `net.leave?.()` in `try { ... } finally { failed(why); }`, which has no `catch`, so any exception thrown by `net.leave` is rethrown out of `watchJoin`'s status listener and the timer callback, and nothing logs it. The lobby and toast still appear because `finally` runs `failed`, but the shutdown error goes unreported and is surfaced to whichever event emitter called the listener. The new tests never make `leave` throw, so this path is not covered.",
+   "location": {
+    "file_path": "web/invite.js",
+    "start_line": 45,
+    "end_line": 45,
+    "side": "right",
+    "code_snippet": "+  const fail = (why) => { finish(); try { net.leave?.(); } finally { failed(why); } };"
+   },
+   "evidence": {
+    "citations": [
+     {
+      "source_type": "pr_branch_file",
+      "source": "web/invite.js[45-45]",
+      "citation": "  const fail = (why) => { finish(); try { net.leave?.(); } finally { failed(why); } };"
+     },
+     {
+      "source_type": "ticket",
+      "source": "https://github.com/jtbinith/qodo-hack-2026/issues/199",
+      "citation": "Preserve failure UI and handle shutdown errors"
+     }
+    ],
+    "explanation": "Compliance 5033042 requires that a thrown shutdown error is caught and logged without interrupting the lobby or toast. The `fail` helper in web/invite.js uses `try/finally` with no `catch`, so the error is rethrown and not logged, and no test in tests/invite.test.mjs covers a throwing `leave`."
+   }
+  },
+  {
+   "id": "e2bf9563-87e3-475e-89ed-f597f1c9750c",
+   "title": "Failed join is shut down before the page's failure handler runs",
+   "action_level": "action_required",
+   "category": "Correctness",
+   "description": "`fail` in `watchJoin` calls `finish()` and then `net.leave?.()` before it calls `failed(why)`, so the shutdown always precedes the page's failure path. The rule requires `failed()` to run before shutdown, and the new test `a failed join is shut down exactly once, before the page hears about it` asserts the reverse order (`order` expects `['failed:1']`, where the shutdown has already happened), so it locks in the non-compliant ordering and will keep passing if the order is wrong. Any later change that relies on the page seeing the attempt still open during `failed()` will get the wrong state.",
+   "location": {
+    "file_path": "web/invite.js",
+    "start_line": 45,
+    "end_line": 45,
+    "side": "right",
+    "code_snippet": "+  const fail = (why) => { finish(); try { net.leave?.(); } finally { failed(why); } };"
+   },
+   "evidence": {
+    "citations": [
+     {
+      "source_type": "pr_branch_file",
+      "source": "web/invite.js[45-45]",
+      "citation": "  const fail = (why) => { finish(); try { net.leave?.(); } finally { failed(why); } };"
+     },
+     {
+      "source_type": "pr_branch_file",
+      "source": "tests/invite.test.mjs[135-143]",
+      "citation": "test('a failed join is shut down exactly once, before the page hears about it', () => {\n  has('watchJoin');\n  for (const st of ['channel_error', 'timed_out', 'closed']) {\n    const order = [];\n    const { net } = watch({ failed: () => order.push('failed:' + net.left) });\n    net.fire(st); net.fire(st); net.fire('closed');\n    assert.equal(net.left, 1, `${st}: shut down once`);\n    assert.deepEqual(order, ['failed:1'], `${st}: shut down before failed runs`);\n  }"
+     },
+     {
+      "source_type": "ticket",
+      "source": "https://github.com/jtbinith/qodo-hack-2026/issues/199",
+      "citation": "Preserve failure UI and handle shutdown errors"
+     }
+    ],
+    "explanation": "Compliance 5033042's success criteria say `failed()` runs before shutdown and its failure criteria flag 'Shutdown precedes failed()'. The `fail` helper in web/invite.js runs `net.leave?.()` in the `try` before `failed(why)` in the `finally`, and the test in tests/invite.test.mjs encodes that same order."
+   }
+  }
+ ]
+}

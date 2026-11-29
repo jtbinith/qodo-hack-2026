@@ -17,3 +17,12 @@ Push times are when GitHub started CI for that head (the push itself is a few se
 Also seen: Qodo's "PR approved by Qodo" note for head A (14:40:23Z) is gone from the PR; only a new note for head C (15:13:01Z) is there. GitHub's timeline still keeps the first approval and its dismissal (`data/timeline-201.json`).
 
 Files: `data/timeline-201.json` (commits, reviews, the dismissal), `data/head-*-poll.log` (my 15 s polls of the PR's reviews), `02-predictions-scored.md`.
+
+## Same commit, two verdicts (#203)
+I closed #201 unmerged and opened [#203](https://github.com/jtbinith/qodo-hack-2026/pull/203) with only head A's two commits, so `main` gets no planted commit. Its head was the exact commit Qodo had approved with 0 findings on #201 (`48e9854`, 14:40Z).
+
+Qodo's review of #203 at 15:28:26Z, same commit: **2 action-required findings** (`data/pr203-findings.json`):
+- "A throwing shutdown escapes the join listener without being logged": **real**, missed on #201. Fixed test first (`6c712ad`) and marked implemented.
+- "Failed join is shut down before the page's failure handler runs": **wrong**. It cites "Compliance 5033042 … `failed()` runs before shutdown", a criterion Qodo generated; ticket #199 says the opposite ("`watchJoin` shutting the attempt down itself before `failed`"). Dismissed as a false positive at 15:38Z with the owner's go.
+
+After the dismissal, no qodo-bot approval in 8 minutes and no new Qodo review of `6c712ad`; `qodo-gate` success, posted by me. So prediction 7 (a dismissal stops the auto-approval) stays **consistent, not confirmed**: there was also no fresh review for Qodo to approve on.
