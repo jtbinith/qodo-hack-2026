@@ -1,0 +1,53 @@
+{
+ "head": "d264fe6f7231333f0eafa34c7f82d3056eaca24e",
+ "read": {
+  "review_session": {
+   "run_id": 2103412,
+   "status": "completed",
+   "commit_sha": "d264fe6f7231333f0eafa34c7f82d3056eaca24e",
+   "started_at": "2026-11-23T04:41:02.260941Z",
+   "review_complete": false
+  },
+  "finding_count": 4,
+  "findings": [
+   {
+    "id": "77419a7b-c48f-423b-b4e0-e04b2f86ec49",
+    "title": "Presence gaps drop relay file chunks",
+    "action_level": "remediation_recommended",
+    "category": "Reliability",
+    "git_sha": "d264fe6f7231333f0eafa34c7f82d3056eaca24e",
+    "attribution_status": "implemented"
+   },
+   {
+    "id": "483d338c-4a3c-41c8-a46e-ebc644afaf2f",
+    "title": "A dropped offer can leave peers on relay",
+    "action_level": "remediation_recommended",
+    "category": "Correctness",
+    "git_sha": "d264fe6f7231333f0eafa34c7f82d3056eaca24e",
+    "attribution_status": "implemented"
+   },
+   {
+    "id": "37fd4b16-cbde-4515-9d6f-a14c0038bd65",
+    "title": "New arrivals can lose direct connections",
+    "action_level": "remediation_recommended",
+    "category": "Reliability",
+    "git_sha": "c65f992751173da576b4ac0b82659b6ba5b98092",
+    "attribution_status": "implemented"
+   },
+   {
+    "id": "6ffd98f9-613a-47ba-b0f7-5583f3b0b23f",
+    "title": "Strangers can retain large signal buffers",
+    "action_level": "remediation_recommended",
+    "category": "Security",
+    "git_sha": "c65f992751173da576b4ac0b82659b6ba5b98092",
+    "attribution_status": "implemented"
+   }
+  ]
+ },
+ "review": {
+  "reviewed": "d264fe6f7231333f0eafa34c7f82d3056eaca24e",
+  "at_iso": "2026-11-23T04:44:05Z",
+  "body": "<h3>Code Review by Qodo</h3>\n\n<code>\ud83d\udc1e Bugs (2)</code>\n\n<img src=\"https://www.qodo.ai/wp-content/uploads/2025/11/light-grey-line.svg\" height=\"10%\" alt=\"Grey Divider\">\n\n<br/>\n\n<img src=\"https://img.shields.io/badge/Medium-634FD1?style=flat-square\" height=\"20px\" alt=\"Remediation recommended\">\n\n<details>\n<summary>  1.  Presence gaps drop relay file chunks <code>\ud83d\udc1e Bug</code> <code>\u2b50 New</code></summary>\n\n<br/>\n\n> <details>\n><summary>Description</summary>\n><br/>\n>\n><pre>\n>The new <b><i>inRoom</i></b> gate in the <b><i>sig</i></b> handler also applies to encrypted relay frames, and a full-size\n>relay chunk exceeds <b><i>EARLY_SIG_BYTES</i></b>, so it is dropped rather than held. If a sender temporarily\n>disappears from the receiver&#x27;s presence view during an established relay transfer, chunks sent\n>during that gap must be requested again and the transfer can fail if recovery runs out.\n></pre>\n></details>\n\n> <details>\n><summary>Code</summary>\n><br/>\n>\n><code>[web/net.js[R229-232]](https://github.com/jtbinith/qodo-hack-2026/pull/116/files#diff-67bd078e2174e8557f7469480176ed543833e3184890b02288abccd16ddf82d0R229-R232)</code>\n>\n>```diff\n>+    if (inRoom(s.peers, payload.from)) { onSignal(payload.from, payload.data); return; }\n>+    const size = utf8.encode(JSON.stringify(payload.data)).length;   // bytes, not UTF-16 code units\n>+    let held = earlySigs.get(payload.from);\n>+    if (held ? held.list.length >= EARLY_SIG_HOLD || held.bytes + size > EARLY_SIG_BYTES : size > EARLY_SIG_BYTES) return;\n>```\n></details>\n\n> <details>\n><summary>Agent prompt</summary>\n><br/>\n>\n>```\n>The issue below was found during a code review. Follow the provided context and guidance below and implement a solution\n>\n>## Issue description\n>The new presence gate treats encrypted file-transfer frames like connection setup. Full-size relay chunks cannot fit in the early-signal hold, so a temporary presence gap drops frames from an already established link.\n>\n>## Fix Focus Areas\n>- web/net.js[227-239]\n>- web/peers.js[43-46]\n>- web/peers.js[95-96]\n>\n>## Recommended Fix\n>Keep the presence requirement for messages that can create a link. For a `{r}` frame from an absent sender, permit delivery only when that sender already has an established link, without creating a new `RTCPeerConnection`; retain the existing authenticated decryption before processing its contents. Add a test that sends a full-size relay chunk during a temporary presence gap and verifies its delivery without allowing a stranger to open a link.\n>```\n> <code>\u24d8 Copy this prompt and use it to remediate the issue with your preferred AI generation tools</code>\n></details>\n\n[Dismiss \u2197](https://app.qodo.ai/findings/77419a7b-c48f-423b-b4e0-e04b2f86ec49?action=dismiss&origin=git) | [View \u2197](https://app.qodo.ai/findings/77419a7b-c48f-423b-b4e0-e04b2f86ec49)\n\n<hr/>\n</details>\n\n\n<details><summary><ins><strong>View medium (1)</strong></ins></summary><br/>\n<details>\n<summary>  2.  A dropped offer can leave peers on relay <code>\ud83d\udc1e Bug</code></summary>\n\n<br/>\n\n> <details>\n><summary>Description</summary>\n><br/>\n>\n><pre>\n><b><i>onSignal</i></b> schedules an offer resend only when a non-reply key arrives after the connection reaches\n><b><i>have-local-offer</i></b>, so a key that arrives earlier or only as a reply never triggers recovery. If the\n>subsequent offer is dropped by the new early-signal limits, the peer can have a usable relay key but\n>receive no offer that establishes the direct link.\n></pre>\n></details>\n\n> <details>\n><summary>Code</summary>\n><br/>\n>\n><code>[web/peers.js[R80-82]](https://github.com/jtbinith/qodo-hack-2026/pull/116/files#diff-9b9b9eb0421ab2717ec9cea9fe92c19679c84685e3429ec813c06f7041342e01R80-R82)</code>\n>\n>```diff\n>+      if (!data.reply && !L.offerResent && pc.signalingState === 'have-local-offer') {\n>+        L.offerResent = true;               // once per link: a stranger's keys can't make us repeat it\n>+        setTimeout(() => { if (pc.signalingState === 'have-local-offer' && pc.localDescription) signal(from, { desc: pc.localDescription.toJSON() }); }, OFFER_RESEND);\n>```\n></details>\n\n> <details>\n><summary>Agent prompt</summary>\n><br/>\n>\n>```\n>The issue below was found during a code review. Follow the provided context and guidance below and implement a solution\n>\n>## Issue description\n>Offer recovery depends on receiving a non-reply key after the local offer exists. A dropped offer is not retried if the key arrives earlier or the only key received is a reply.\n>## Fix Focus Areas\n>- web/peers.js[55-83]\n>- web/net.js[227-240]\n>## Recommended Fix\n>Track whether a peer key has arrived independently of offer creation. When a local offer becomes pending, schedule one bounded resend if that key is known; also schedule it when either kind of key first arrives while an offer is pending. Recheck that the same offer remains unanswered before sending, and test early-key and reply-only ordering with a dropped offer.\n>```\n> <code>\u24d8 Copy this prompt and use it to remediate the issue with your preferred AI generation tools</code>\n></details>\n\n[Dismiss \u2197](https://app.qodo.ai/findings/483d338c-4a3c-41c8-a46e-ebc644afaf2f?action=dismiss&origin=git) | [View \u2197](https://app.qodo.ai/findings/483d338c-4a3c-41c8-a46e-ebc644afaf2f)\n\n<hr/>\n</details>\n\n\n</details>\n\n<img src=\"https://www.qodo.ai/wp-content/uploads/2025/11/light-grey-line.svg\" height=\"10%\" alt=\"Grey Divider\">\n\n<details><summary><strong>Resolved findings</strong></summary>\n\n<br/>\n\n<details>\n<summary>  1.  <s>New arrivals can lose direct connections</s> <code>\u2713 Resolved</code> <code>Medium</code></summary>\n\n<br/>\n\n> <details>\n><summary>Resolution reason</summary>\n><br/>\n>\n><pre>\n>An offerer that hears its peer&#x27;s first key but no answer re-sends its offer once after OFFER_RESEND\n>(3 s, once per link), so an offer dropped by the early-signal buffer no longer leaves the pair on\n>relay. Answers to already-answered offers are ignored, and held setup is capped by bytes as well as\n>count.\n></pre>\n></details>\n\n<!-- qodo-finding-reference\n<code>\u2197 web/net.js[R229]</code> <code>\u25cf\u25cf Moderate</code>\n-->\n> <details>\n><summary>Description</summary>\n><br/>\n>\n><pre>\n><b><i>earlySigs</i></b> discards a ninth unknown sender&#x27;s setup while eight five-second entries occupy the map,\n>including an offer that is not retried. If a stranger fills those slots just before a legitimate\n>lower-ID device&#x27;s offer arrives ahead of its presence update, the higher-ID receiver later creates\n>no data channel or replacement offer, leaving the pair on relay.\n></pre>\n></details>\n\n<hr/>\n</details>\n\n\n<details>\n<summary>  2.  <s>Strangers can retain large signal buffers</s> <code>\u2713 Resolved</code> <code>Medium</code></summary>\n\n<br/>\n\n> <details>\n><summary>Resolution reason</summary>\n><br/>\n>\n><pre>\n>Added EARLY_SIG_BYTES (32 KiB) cap on held early setup per sender, tracked by JSON size. Frames that\n>would exceed the cap, or are larger than it on their own, are dropped without taking a slot, so\n>unlisted senders cannot pin ~30 MiB of relay frames per receiver.\n></pre>\n></details>\n\n<!-- qodo-finding-reference\n<code>\u2197 web/net.js[R234]</code> <code>\u25cf\u25cf Moderate</code>\n-->\n> <details>\n><summary>Description</summary>\n><br/>\n>\n><pre>\n><b><i>earlySigs</i></b> retains up to 30 validated messages for each of eight unlisted sender IDs without a\n>total byte limit, while <b><i>validSignal</i></b> accepts a 128-KiB relay frame. A client with the room code can\n>claim eight absent IDs and repeatedly make a receiver retain roughly 30 MiB of broadcast data for\n>five seconds at a time.\n></pre>\n></details>\n\n<hr/>\n</details>\n\n\n</details>\n\n<img src=\"https://www.qodo.ai/wp-content/uploads/2025/11/light-grey-line.svg\" height=\"10%\" alt=\"Grey Divider\">\n\n<!-- qodo-self-review-slot -->\n\n\n\n<!-- qodo-daily-tip:start -->\n\n<details>\n<summary><strong>Tip of the day</strong></summary>\n\n<br/>\n\n<pre>\ud83d\udca1 Did you know, you can keep summaries lean with Findings visible per group, which tucks the rest behind a View link</pre>\n\n<a href=\"https://docs.qodo.ai/tips-and-tricks\">More tips \u2197</a> | <a href=\"https://app.qodo.ai/configurations?tab=display-preferences\">Customize Qodo \u2197</a> | <a href=\"https://docs.qodo.ai\">Qodo docs \u2197</a>\n\n</details>\n\n<img src=\"https://www.qodo.ai/wp-content/uploads/2025/11/light-grey-line.svg\" height=\"10%\" alt=\"Grey Divider\">\n<!-- qodo-daily-tip:end -->\n\nQodo could not verify all local findings on this PR.\n\n\n<!-- https://github.com/jtbinith/qodo-hack-2026/commit/d264fe6f7231333f0eafa34c7f82d3056eaca24e -->\n\n<a href=\"https://www.qodo.ai\"><img src=\"https://www.qodo.ai/wp-content/uploads/2025/03/qodo-logo.svg\" width=\"80\" alt=\"Qodo Logo\"></a>"
+ },
+ "ciOk": true
+}

@@ -1,0 +1,590 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>My merge gate's 11 red results</title>
+<style>
+  .viz-root {
+    color-scheme: light;
+    --surface-1: #fcfcfb;
+    --page: #f9f9f7;
+    --text-primary: #0b0b0b;
+    --text-secondary: #52514e;
+    --muted: #898781;
+    --grid: #e1e0d9;
+    --axis: #c3c2b7;
+    --series-1: #2a78d6; /* review not finished */
+    --series-2: #eb6834; /* open High or Medium */
+  }
+  html, body { margin: 0; background: var(--page); }
+  body { font-family: "Lato", "Noto Sans", system-ui, sans-serif; }
+  .wrap {
+    width: 700px; box-sizing: border-box; padding: 22px 24px 16px;
+    background: var(--surface-1); color: var(--text-primary);
+  }
+  h1 { font-size: 20px; font-weight: 700; margin: 0 0 4px; letter-spacing: -0.1px; }
+  .sub { font-size: 14px; color: var(--text-secondary); margin: 0 0 10px; }
+  svg { display: block; overflow: visible; }
+  svg text { font-family: inherit; }
+  .lane-label { font-size: 13.5px; fill: var(--text-primary); }
+  .lane-count { font-size: 13.5px; font-weight: 700; fill: var(--text-primary); }
+  .tick-label { font-size: 12px; fill: var(--muted); font-variant-numeric: tabular-nums; }
+  .note { font-size: 12.5px; fill: var(--text-secondary); }
+  .note-strong { font-size: 12.5px; fill: var(--text-primary); font-weight: 700; }
+  .foot { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-top: 4px; padding-top: 8px; border-top: 1px solid var(--grid); }
+  .foot b { color: var(--text-secondary); font-weight: 700; }
+</style>
+</head>
+<body class="viz-root">
+<div class="wrap">
+  <h1>My gate's ‘review not complete’ reds weren't noise</h1>
+  <p class="sub">Each dot is one red <code style="font-family:inherit;font-weight:700">qodo-gate</code> result, 22 to 29 Nov 2026 (UTC)</p>
+  <svg id="chart" width="652" height="244" role="img"
+       aria-label="Timeline of 11 red qodo-gate results by cause"></svg>
+  <div class="foot"><span><b>GitHub data, not Qodo Analytics</b> · commit statuses, captured 29 Nov</span><span>jtbinith/qodo-hack-2026</span></div>
+</div>
+<script>
+const STATUSES = [
+{
+"pr": "104",
+"state": "success",
+"desc": "Quality gate met: no open High or Medium, 0 Lows flagged",
+"at": "2026-11-22T15:15:57Z"
+},
+{
+"pr": "106",
+"state": "failure",
+"desc": "NOT DONE: 1 High or Medium open, 0 Lows flagged",
+"at": "2026-11-22T15:24:31Z"
+},
+{
+"pr": "110",
+"state": "success",
+"desc": "Quality gate met: no open High or Medium, 2 Lows flagged",
+"at": "2026-11-22T18:40:40Z"
+},
+{
+"pr": "112",
+"state": "pending",
+"desc": "Waiting: Qodo hasn't finished a review of f642be7 yet",
+"at": "2026-11-22T22:24:38Z"
+},
+{
+"pr": "112",
+"state": "failure",
+"desc": "NOT DONE: Qodo's review of f642be7 is not complete",
+"at": "2026-11-22T22:27:30Z"
+},
+{
+"pr": "112",
+"state": "pending",
+"desc": "Waiting: Qodo hasn't finished a review of b927d48 yet",
+"at": "2026-11-23T00:33:57Z"
+},
+{
+"pr": "112",
+"state": "failure",
+"desc": "NOT DONE: Qodo's review of b927d48 is not complete",
+"at": "2026-11-23T00:38:30Z"
+},
+{
+"pr": "115",
+"state": "success",
+"desc": "Quality gate met: no open High or Medium, 0 Lows flagged",
+"at": "2026-11-23T03:27:14Z"
+},
+{
+"pr": "116",
+"state": "pending",
+"desc": "Waiting: Qodo hasn't finished a review of d264fe6 yet",
+"at": "2026-11-23T04:37:21Z"
+},
+{
+"pr": "116",
+"state": "failure",
+"desc": "NOT DONE: Qodo's review of d264fe6 is not complete",
+"at": "2026-11-23T04:40:48Z"
+},
+{
+"pr": "116",
+"state": "pending",
+"desc": "Waiting: Qodo hasn't finished a review of d264fe6 yet",
+"at": "2026-11-23T04:41:23Z"
+},
+{
+"pr": "116",
+"state": "failure",
+"desc": "NOT DONE: Qodo's review of d264fe6 is not complete",
+"at": "2026-11-23T04:44:10Z"
+},
+{
+"pr": "116",
+"state": "pending",
+"desc": "Waiting: Qodo hasn't finished a review of cc2cc80 yet",
+"at": "2026-11-23T10:49:46Z"
+},
+{
+"pr": "116",
+"state": "failure",
+"desc": "NOT DONE: Qodo's review of cc2cc80 is not complete",
+"at": "2026-11-23T10:52:44Z"
+},
+{
+"pr": "116",
+"state": "pending",
+"desc": "Waiting: Qodo hasn't finished a review of cc2cc80 yet",
+"at": "2026-11-23T10:53:19Z"
+},
+{
+"pr": "116",
+"state": "failure",
+"desc": "NOT DONE: Qodo's review of cc2cc80 is not complete",
+"at": "2026-11-23T10:56:43Z"
+},
+{
+"pr": "116",
+"state": "pending",
+"desc": "Waiting: Qodo hasn't finished a review of 1523354 yet",
+"at": "2026-11-23T12:16:27Z"
+},
+{
+"pr": "122",
+"state": "success",
+"desc": "Quality gate met: no open High or Medium, 0 Lows flagged",
+"at": "2026-11-23T12:18:11Z"
+},
+{
+"pr": "116",
+"state": "pending",
+"desc": "Waiting: Qodo's gate is met on 1523354; the blind review is running",
+"at": "2026-11-23T12:32:04Z"
+},
+{
+"pr": "116",
+"state": "failure",
+"desc": "NOT DONE: 1 High or Medium open, 0 Lows flagged",
+"at": "2026-11-23T12:36:07Z"
+},
+{
+"pr": "116",
+"state": "pending",
+"desc": "Waiting: Qodo hasn't finished a review of e9d7baa yet",
+"at": "2026-11-23T12:51:12Z"
+},
+{
+"pr": "116",
+"state": "pending",
+"desc": "Waiting: Qodo's gate is met on e9d7baa; the blind review is running",
+"at": "2026-11-23T12:55:51Z"
+},
+{
+"pr": "116",
+"state": "failure",
+"desc": "NOT DONE: 1 High or Medium open, 0 Lows flagged",
+"at": "2026-11-23T13:00:39Z"
+},
+{
+"pr": "130",
+"state": "pending",
+"desc": "Waiting: Qodo hasn't finished a review of 18ba6fb yet",
+"at": "2026-11-23T15:05:09Z"
+},
+{
+"pr": "130",
+"state": "pending",
+"desc": "Waiting: Qodo's gate is met on 18ba6fb; the blind review is running",
+"at": "2026-11-23T15:05:50Z"
+},
+{
+"pr": "130",
+"state": "failure",
+"desc": "NOT DONE: 2 High or Medium open, 0 Lows flagged",
+"at": "2026-11-23T15:08:16Z"
+},
+{
+"pr": "144",
+"state": "success",
+"desc": "Quality gate met: no open High or Medium, 0 Lows flagged",
+"at": "2026-11-26T00:33:13Z"
+},
+{
+"pr": "145",
+"state": "success",
+"desc": "Quality gate met: no open High or Medium, 0 Lows flagged",
+"at": "2026-11-26T00:56:59Z"
+},
+{
+"pr": "146",
+"state": "success",
+"desc": "Quality gate met: no open High or Medium, 0 Lows flagged",
+"at": "2026-11-26T00:57:35Z"
+},
+{
+"pr": "147",
+"state": "success",
+"desc": "Quality gate met: no open High or Medium, 0 Lows flagged",
+"at": "2026-11-26T01:02:37Z"
+},
+{
+"pr": "148",
+"state": "success",
+"desc": "Quality gate met: no open High or Medium, 0 Lows flagged",
+"at": "2026-11-26T12:03:24Z"
+},
+{
+"pr": "149",
+"state": "success",
+"desc": "Quality gate met: no open High or Medium, 0 Lows flagged",
+"at": "2026-11-26T14:25:16Z"
+},
+{
+"pr": "130",
+"state": "pending",
+"desc": "Waiting: Qodo hasn't finished a review of f857768 yet",
+"at": "2026-11-26T15:04:40Z"
+},
+{
+"pr": "130",
+"state": "failure",
+"desc": "NOT DONE: 2 High or Medium open, 0 Lows flagged",
+"at": "2026-11-26T15:09:21Z"
+},
+{
+"pr": "130",
+"state": "pending",
+"desc": "Waiting: Qodo hasn't finished a review of 1fd6967 yet",
+"at": "2026-11-26T16:02:17Z"
+},
+{
+"pr": "130",
+"state": "pending",
+"desc": "Waiting: Qodo's gate is met on 1fd6967; the blind review is running",
+"at": "2026-11-26T16:05:15Z"
+},
+{
+"pr": "130",
+"state": "success",
+"desc": "Quality gate met: no open High or Medium, 0 Lows flagged",
+"at": "2026-11-26T16:07:55Z"
+},
+{
+"pr": "130",
+"state": "success",
+"desc": "Quality gate met: no open High or Medium, 0 Lows flagged",
+"at": "2026-11-26T17:08:48Z"
+},
+{
+"pr": "153",
+"state": "success",
+"desc": "Quality gate met: no open High or Medium, 1 Low flagged",
+"at": "2026-11-26T21:44:26Z"
+},
+{
+"pr": "154",
+"state": "pending",
+"desc": "Waiting: Qodo hasn't finished a review of 491b4ca yet",
+"at": "2026-11-27T00:13:49Z"
+},
+{
+"pr": "154",
+"state": "pending",
+"desc": "Waiting: Qodo's gate is met on 491b4ca; the blind review is running",
+"at": "2026-11-27T00:14:29Z"
+},
+{
+"pr": "154",
+"state": "success",
+"desc": "Quality gate met: no open High or Medium, 0 Lows flagged",
+"at": "2026-11-27T00:17:19Z"
+},
+{
+"pr": "154",
+"state": "success",
+"desc": "Quality gate met: no open High or Medium, 0 Lows flagged",
+"at": "2026-11-27T02:56:49Z"
+},
+{
+"pr": "155",
+"state": "success",
+"desc": "Quality gate met: no open High or Medium, 0 Lows flagged",
+"at": "2026-11-27T04:40:26Z"
+},
+{
+"pr": "159",
+"state": "success",
+"desc": "Quality gate met: no open High or Medium, 0 Lows flagged",
+"at": "2026-11-27T14:41:51Z"
+},
+{
+"pr": "159",
+"state": "success",
+"desc": "Quality gate met: no open High or Medium, 0 Lows flagged",
+"at": "2026-11-27T14:54:56Z"
+},
+{
+"pr": "160",
+"state": "success",
+"desc": "Quality gate met: no open High or Medium, 0 Lows flagged",
+"at": "2026-11-28T12:14:18Z"
+},
+{
+"pr": "161",
+"state": "success",
+"desc": "Quality gate met: no open High or Medium, 0 Lows flagged",
+"at": "2026-11-28T13:16:20Z"
+},
+{
+"pr": "162",
+"state": "success",
+"desc": "Quality gate met: no open High or Medium, 0 Lows flagged",
+"at": "2026-11-28T15:27:11Z"
+},
+{
+"pr": "163",
+"state": "success",
+"desc": "Quality gate met: no open High or Medium, 0 Lows flagged",
+"at": "2026-11-28T17:47:52Z"
+},
+{
+"pr": "177",
+"state": "success",
+"desc": "Quality gate met: no open High or Medium, 0 Lows flagged",
+"at": "2026-11-28T20:59:23Z"
+},
+{
+"pr": "165",
+"state": "success",
+"desc": "Quality gate met: no open High or Medium, 0 Lows flagged",
+"at": "2026-11-28T20:59:23Z"
+},
+{
+"pr": "177",
+"state": "success",
+"desc": "Quality gate met: no open High or Medium, 0 Lows flagged",
+"at": "2026-11-28T21:21:50Z"
+},
+{
+"pr": "165",
+"state": "success",
+"desc": "Quality gate met: no open High or Medium, 0 Lows flagged",
+"at": "2026-11-28T21:21:50Z"
+},
+{
+"pr": "164",
+"state": "success",
+"desc": "Quality gate met: no open High or Medium, 1 Low flagged",
+"at": "2026-11-28T22:12:59Z"
+},
+{
+"pr": "165",
+"state": "success",
+"desc": "Quality gate met: no open High or Medium, 0 Lows flagged",
+"at": "2026-11-28T22:45:54Z"
+},
+{
+"pr": "166",
+"state": "success",
+"desc": "Quality gate met: no open High or Medium, 0 Lows flagged",
+"at": "2026-11-29T01:13:54Z"
+},
+{
+"pr": "179",
+"state": "success",
+"desc": "Quality gate met: no open High or Medium, 0 Lows flagged",
+"at": "2026-11-29T01:40:06Z"
+},
+{
+"pr": "181",
+"state": "success",
+"desc": "Quality gate met: no open High or Medium, 0 Lows flagged",
+"at": "2026-11-29T02:44:07Z"
+},
+{
+"pr": "182",
+"state": "success",
+"desc": "Quality gate met: no open High or Medium, 0 Lows flagged",
+"at": "2026-11-29T03:09:56Z"
+},
+{
+"pr": "183",
+"state": "success",
+"desc": "Quality gate met: no open High or Medium, 0 Lows flagged",
+"at": "2026-11-29T09:08:15Z"
+},
+{
+"pr": "184",
+"state": "success",
+"desc": "Quality gate met: no open High or Medium, 0 Lows flagged",
+"at": "2026-11-29T09:20:23Z"
+},
+{
+"pr": "186",
+"state": "success",
+"desc": "Quality gate met: no open High or Medium, 1 Low flagged",
+"at": "2026-11-29T09:33:51Z"
+},
+{
+"pr": "185",
+"state": "success",
+"desc": "Quality gate met: no open High or Medium, 0 Lows flagged",
+"at": "2026-11-29T09:34:42Z"
+},
+{
+"pr": "187",
+"state": "success",
+"desc": "Quality gate met: no open High or Medium, 0 Lows flagged",
+"at": "2026-11-29T11:21:53Z"
+},
+{
+"pr": "190",
+"state": "success",
+"desc": "Quality gate met: no open High or Medium, 0 Lows flagged",
+"at": "2026-11-29T11:29:44Z"
+},
+{
+"pr": "193",
+"state": "success",
+"desc": "Quality gate met: no open High or Medium, 2 Lows flagged",
+"at": "2026-11-29T11:43:25Z"
+},
+{
+"pr": "192",
+"state": "success",
+"desc": "Quality gate met: no open High or Medium, 0 Lows flagged",
+"at": "2026-11-29T11:46:05Z"
+},
+{
+"pr": "194",
+"state": "success",
+"desc": "Quality gate met: no open High or Medium, 0 Lows flagged",
+"at": "2026-11-29T12:03:31Z"
+},
+{
+"pr": "194",
+"state": "success",
+"desc": "Quality gate met: no open High or Medium, 0 Lows flagged",
+"at": "2026-11-29T12:29:56Z"
+}
+];
+
+const NS = 'http://www.w3.org/2000/svg';
+const svg = document.getElementById('chart');
+const el = (tag, attrs = {}, text) => {
+  const n = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+  if (text != null) n.textContent = text;
+  svg.appendChild(n);
+  return n;
+};
+const css = (v) => getComputedStyle(document.body).getPropertyValue(v).trim();
+
+// Layout
+const LEFT = 196, RIGHT = 646, TOP = 34;
+const t0 = Date.parse('2026-11-22T12:00:00Z');
+const t1 = Date.parse('2026-11-29T18:00:00Z');
+const x = (iso) => LEFT + (Date.parse(iso) - t0) / (t1 - t0) * (RIGHT - LEFT);
+
+const cause = (s) => {
+  if (s.pr === '106') return 'drill';
+  if (/not complete/.test(s.desc)) return 'incomplete';
+  return 'finding';
+};
+const reds = STATUSES.filter(s => s.state === 'failure');
+const lanes = [
+  { key: 'all',        label: 'Every gate result',          y: TOP + 14 },
+  { key: 'incomplete', label: "Said ‘Qodo's review\nnot complete’", y: TOP + 64,  color: css('--series-1') },
+  { key: 'finding',    label: 'Open High or Medium finding', y: TOP + 118, color: css('--series-2') },
+  { key: 'drill',      label: 'Drill PR, built to stay red', y: TOP + 166 },
+];
+const counts = {
+  all: STATUSES.length,
+  incomplete: reds.filter(s => cause(s) === 'incomplete').length,
+  finding: reds.filter(s => cause(s) === 'finding').length,
+  drill: reds.filter(s => cause(s) === 'drill').length,
+};
+const AXIS_Y = TOP + 188;
+
+// Day gridlines + labels
+for (let d = 23; d <= 29; d++) {
+  const iso = `2026-11-${d}T00:00:00Z`;
+  const gx = x(iso);
+  el('line', { x1: gx, x2: gx, y1: TOP - 4, y2: AXIS_Y, stroke: css('--grid'), 'stroke-width': 1 });
+  el('text', { x: gx, y: AXIS_Y + 16, 'text-anchor': 'middle', class: 'tick-label' }, `${d} Nov`);
+}
+el('line', { x1: LEFT, x2: RIGHT, y1: AXIS_Y, y2: AXIS_Y, stroke: css('--axis'), 'stroke-width': 1 });
+
+// Lane labels: colour swatch + name + count (identity never colour alone)
+for (const l of lanes) {
+  const sy = l.y;
+  if (l.key === 'all') {
+    el('line', { x1: 4, x2: 4, y1: sy - 6, y2: sy + 6, stroke: css('--muted'), 'stroke-width': 2, 'stroke-linecap': 'round' });
+  } else if (l.color) {
+    el('circle', { cx: 5, cy: sy, r: 5, fill: l.color });
+  } else {
+    el('circle', { cx: 5, cy: sy, r: 4.25, fill: 'none', stroke: css('--muted'), 'stroke-width': 1.5 });
+  }
+  const lines = l.label.split('\n');
+  if (lines.length > 1) el('text', { x: 18, y: sy - 12.5, class: 'lane-label' }, lines[0]);
+  const t = el('text', { x: 18, y: sy + 4.5, class: 'lane-label' }, lines.at(-1) + '  ');
+  const c = document.createElementNS(NS, 'tspan');
+  c.setAttribute('class', 'lane-count');
+  c.textContent = counts[l.key];
+  t.appendChild(c);
+}
+
+// Marker: the last 'not complete' red (23 Nov 10:56:43 UTC)
+const LAST_INCOMPLETE = reds.filter(s => cause(s) === 'incomplete').map(s => s.at).sort().at(-1);
+const MX = x(LAST_INCOMPLETE);
+el('line', { x1: MX, x2: MX, y1: TOP - 22, y2: AXIS_Y, stroke: css('--text-secondary'), 'stroke-width': 1.5, 'stroke-dasharray': '3 3' });
+el('text', { x: MX + 6, y: TOP - 18, class: 'note-strong' }, '23 Nov 10:56');
+el('text', { x: MX + 88, y: TOP - 18, class: 'note' }, 'the last ‘not complete’ red');
+
+// Lane 0: every gate result as a thin tick (success, pending and red alike)
+for (const s of STATUSES) {
+  const tx = x(s.at);
+  const n = el('line', { x1: tx, x2: tx, y1: lanes[0].y - 7, y2: lanes[0].y + 7, stroke: css('--muted'), 'stroke-width': 1.25, 'stroke-opacity': 0.75 });
+  const tt = document.createElementNS(NS, 'title'); tt.textContent = `#${s.pr} ${s.state} ${s.at}`; n.appendChild(tt);
+}
+
+// From evidence/replay.txt: heads of 'not complete' reds with an open High or Medium.
+// d264fe6: 2 Mediums; cc2cc80: a High and a Medium; b927d48: a Medium. f642be7: unknown.
+const OPEN_HM = new Set(['d264fe6', 'cc2cc80', 'b927d48']);
+const headOf = (s) => (s.desc.match(/review of ([0-9a-f]{7})/) || [])[1];
+
+// Red results: dots, stacked upward when they'd overlap in time
+const R = 5, GAP = 2 * R + 2;
+for (const l of lanes.slice(1)) {
+  const rows = [];
+  const pts = reds.filter(s => cause(s) === l.key).sort((a, b) => a.at.localeCompare(b.at));
+  for (const s of pts) {
+    const px = x(s.at);
+    let row = 0;
+    while ((rows[row] || []).some(ox => Math.abs(ox - px) < GAP)) row++;
+    (rows[row] ||= []).push(px);
+    const py = l.y - row * GAP;
+    const unknown = l.key === 'incomplete' && !OPEN_HM.has(headOf(s));
+    const attrs = unknown
+      ? { cx: px, cy: py, r: R - 0.75, fill: css('--surface-1'), stroke: l.color, 'stroke-width': 1.5 }
+      : l.color
+      ? { cx: px, cy: py, r: R, fill: l.color, stroke: css('--surface-1'), 'stroke-width': 2 }
+      : { cx: px, cy: py, r: R - 0.75, fill: css('--surface-1'), stroke: css('--muted'), 'stroke-width': 1.5 };
+    const n = el('circle', attrs);
+    const tt = document.createElementNS(NS, 'title'); tt.textContent = `#${s.pr} · ${s.desc} · ${s.at}`; n.appendChild(tt);
+  }
+}
+
+// Plain-English notes on either side of the marker
+const after = STATUSES.filter(s => s.at > LAST_INCOMPLETE);
+const afterRed = after.filter(s => s.state === 'failure');
+const afterIncomplete = afterRed.filter(s => cause(s) === 'incomplete').length;
+const inc = reds.filter(s => cause(s) === 'incomplete');
+const withHM = inc.filter(s => OPEN_HM.has(headOf(s))).length;
+el('text', { x: x('2026-11-25T00:00:00Z'), y: lanes[1].y - 6, class: 'note-strong' },
+   `${withHM} of ${inc.length} had a real High or Medium open`);
+el('text', { x: x('2026-11-25T00:00:00Z'), y: lanes[1].y + 12, class: 'note' },
+   `hollow: not known (#112, f642be7)` + (afterIncomplete === 0 ? '  ·  none after the line' : ''));
+el('text', { x: x('2026-11-25T00:00:00Z'), y: lanes[3].y + 4.5, class: 'note' },
+   `After the line: ${after.length} results, ${afterRed.length} red, all open High or Medium`);
+</script>
+</body>
+</html>

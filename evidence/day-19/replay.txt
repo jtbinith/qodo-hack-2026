@@ -1,0 +1,43 @@
+Day 19 replay: one old qodo-gate red, through the gate logic before and after #117
+Captured 2026-11-29. Read-only: gh api (GET, GraphQL query) and qodo read. Nothing posted; no --post.
+
+Case: PR #116, head d264fe6, Qodo run 2103412 (started 2026-11-23T04:41:02Z, review_complete=false).
+GitHub status then: 2026-11-23T04:44:11Z qodo-gate failure on d264fe6: NOT DONE: Qodo's review of d264fe6 is not complete
+
+Inputs (input-d264fe6.json):
+- review_session: from 'qodo read pr-review-session findings --pr-url .../pull/116 --extended --json', review_runs entry 2103412.
+- review comment body: the version of Qodo's comment (issuecomment-7091777369) saved at 2026-11-23T04:44:05Z, from GraphQL userContentEdits.
+  Its notice reads exactly: 'Qodo could not verify all local findings on this PR.' It lists 4 findings:
+  2 open Mediums raised on d264fe6 ('Presence gaps drop relay file chunks', 'A dropped offer can leave peers on relay')
+  and 2 Resolved. Open/closed status is taken from that comment version (no Resolved tag = open).
+- CI: npm test on d264fe6 completed success at 2026-11-23T04:40:41Z (gh api check-runs).
+- Gate code: scripts/runner-lib.mjs at 1e92738 (main just before #117 merged as 5378d4d) and at origin/main 77c189cbfb318c9df8271f2d01912d6a30427a33.
+  To rerun: mkdir old new; git show 1e92738:scripts/runner-lib.mjs > old/runner-lib.mjs; git show <main>:scripts/runner-lib.mjs > new/runner-lib.mjs
+
+$ node replay.mjs input-d264fe6.json
+before #117 (1e92738): failure. NOT DONE: Qodo's review of d264fe6 is not complete
+main: acceptLocalOnly -> ok=false (2 High or Medium open)
+main: failure. NOT DONE: Qodo's review of d264fe6 is not complete
+
+Control: the same review with all 4 findings closed (input-d264fe6-control-all-closed.json).
+$ node replay.mjs input-d264fe6-control-all-closed.json
+before #117 (1e92738): failure. NOT DONE: Qodo's review of d264fe6 is not complete
+main: acceptLocalOnly -> ok=true (accepted)
+main: success. Quality gate met: no open High or Medium, 0 Lows flagged
+
+Reading:
+- Same input, same red before and after #117. Today's gate keeps it red because 2 Mediums were open.
+- #117 only turns a local-findings-only incomplete review green when nothing High or Medium is open (the control).
+- So #117 is NOT what stopped these 'not complete' reds. That earlier suspicion is wrong.
+
+The other 'not complete' reds, checked from Qodo's data (not replayed):
+- #116 cc2cc80 (2 reds): the 10:56:33Z comment version has no local-findings notice (so acceptLocalOnly refuses it)
+  and lists a High and a Medium raised on cc2cc80 as open.
+- #112 b927d48 (1 red): Qodo's read has a Medium raised on b927d48, still pending.
+- #112 f642be7 (1 red): no finding raised on that head in Qodo's read; open state at the time unknown.
+=> At least 5 of the 6 'not complete' reds were on heads with an open High or Medium.
+
+sha256:
+ade325059bfde1754e4e05acd3640cb8ee17fbab88cc383246ce6bd6c9e756b4  input-d264fe6-control-all-closed.json
+1077cc1a8aa31cbdbe368c1bb9aa1d2156d90beabf583bad5e0dcc52ed0f0ba8  input-d264fe6.json
+1867df73612ea9f66e6b7cc8268f10b93c5728de457c01c013d9ecb8575ef3f3  replay.mjs
