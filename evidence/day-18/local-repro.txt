@@ -1,0 +1,25 @@
+== 9d8ffae as pushed (base 6e994c3)
+✖ both skills the work-ticket skill names exist (8.026286ms)
+✔ a failing browser test goes to flake-or-regression before any fix or stop (0.456279ms)
+✔ a ui or sharing ticket is checked with group-device-check before it is called done (0.188073ms)
+✔ the PR description carries both results (0.153071ms)
+✔ an unattended run names the skills for the owner instead of running them (0.870754ms)
+✔ #147 50c924fd: "already flaky" with more branch hits than main goes to the owner, not straight on (0.191196ms)
+✔ #147 e5c52867: an unattended run never fixes a browser step it didn't write, and an unrun device check is an unticked box (0.191587ms)
+✔ #147 f3cc8324 (Low, settled by e5c52867): the Not checked items go to one place, as unticked boxes under Notes (0.231102ms)
+ℹ pass 7
+ℹ fail 1
+✖ failing tests:
+✖ both skills the work-ticket skill names exist (8.026286ms)
+== 9d8ffae + merges of #145 (17fca29) and #146 (465ea1f), no other change
+ 16 files changed, 814 insertions(+), 33 deletions(-)
+✔ both skills the work-ticket skill names exist (1.018407ms)
+✔ a failing browser test goes to flake-or-regression before any fix or stop (0.494506ms)
+✔ a ui or sharing ticket is checked with group-device-check before it is called done (4.165888ms)
+✔ the PR description carries both results (0.322929ms)
+✔ an unattended run names the skills for the owner instead of running them (0.321317ms)
+✔ #147 50c924fd: "already flaky" with more branch hits than main goes to the owner, not straight on (0.235973ms)
+✔ #147 e5c52867: an unattended run never fixes a browser step it didn't write, and an unrun device check is an unticked box (0.40529ms)
+✔ #147 f3cc8324 (Low, settled by e5c52867): the Not checked items go to one place, as unticked boxes under Notes (0.336184ms)
+ℹ pass 8
+ℹ fail 0

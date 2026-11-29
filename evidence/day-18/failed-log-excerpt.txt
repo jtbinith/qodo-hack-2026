@@ -1,0 +1,24 @@
+2026-11-26T00:22:21.2420235Z ✖ failing tests:
+2026-11-26T00:22:21.2420487Z 
+2026-11-26T00:22:21.2420697Z test at tests/work-ticket-skills.test.mjs:13:1
+2026-11-26T00:22:21.2421390Z ✖ both skills the work-ticket skill names exist (6.262915ms)
+2026-11-26T00:22:21.2422288Z   AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+2026-11-26T00:22:21.2422928Z   
+2026-11-26T00:22:21.2423409Z     assert.ok(existsSync(file('.claude/skills/flake-or-regression/SKILL.md')))
+2026-11-26T00:22:21.2424010Z   
+2026-11-26T00:22:21.2424698Z       at TestContext.<anonymous> (file:///__w/qodo-hack-2026/qodo-hack-2026/tests/work-ticket-skills.test.mjs:14:10)
+2026-11-26T00:22:21.2425624Z       at Test.runInAsyncScope (node:async_hooks:226:14)
+2026-11-26T00:22:21.2426212Z       at Test.run (node:internal/test_runner/test:1402:25)
+2026-11-26T00:22:21.2426794Z       at Test.start (node:internal/test_runner/test:1262:17)
+2026-11-26T00:22:21.2427531Z       at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17) {
+2026-11-26T00:22:21.2428197Z     generatedMessage: true,
+2026-11-26T00:22:21.2428562Z     code: 'ERR_ASSERTION',
+2026-11-26T00:22:21.2428898Z     actual: false,
+2026-11-26T00:22:21.2429221Z     expected: true,
+2026-11-26T00:22:21.2429536Z     operator: '==',
+2026-11-26T00:22:21.2429838Z     diff: 'simple'
+2026-11-26T00:22:21.2430132Z   }
+2026-11-26T00:22:21.2490029Z ##[error]Process completed with exit code 1.
+2026-11-26T00:22:21.2417340Z ℹ tests 301
+2026-11-26T00:22:21.2417963Z ℹ pass 300
+2026-11-26T00:22:21.2418270Z ℹ fail 1

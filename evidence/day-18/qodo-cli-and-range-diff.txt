@@ -1,0 +1,22 @@
+$ qodo --version
+2.2.0
+
+$ qodo --help | grep -i check  (no /checks command in the CLI)
+0
+
+$ qodo --json read codebase read-review-data --repo jtbinith/qodo-hack-2026 --change-number 147 --revision <rev> --kind logs --run-id 45728195052 --job-id 139603296120
+{"error":{"code":"MT-VALIDATION","message":"Review read arguments or budgets cannot be satisfied; inspect upstream_code and correct the query.","tool":"litegit-read-review-data","metadata":{"upstream_stage":"litegit_internal","upstream_status":409,"upstream_code":"CI_REVISION_MISMATCH","reset_at":null}}}
+  trace (omitted)
+
+$ ... --kind jobs --ref 9d8ffae1ac6b69ea005c8ed228441ff891a1fbe7
+{"error":{"code":"MT-VALIDATION","message":"Review read arguments or budgets cannot be satisfied; inspect upstream_code and correct the query.","tool":"litegit-read-review-data","metadata":{"upstream_stage":"litegit_internal","upstream_status":422,"upstream_code":"READ_REF_NOT_CHANGE_HEAD","reset_at":null}}}
+  trace (omitted)
+
+$ ... --kind logs --run-id 45732471210 --job-id 139617595227  (the passing head: works)
+{"repository":{"provider":"github","host":"github.com","full_name":"jtbinith/qodo-hack-2026","html_url":"https://github.com/jtbinith/qodo-hack-2026"},"change_number":147,"revision":"111612c87b217679c831e09a7b2f562c6aef079eeae3e9867d76fcbee0e9cb78","observed_at":"2026-11-29T12:44:32.386875+00:00","kind":"logs","ref":"b2e7a0a018d7d7a79121a1b6d50003e61a8f60f6","base_ref":null,"comparison_mode":null,"consistency":"change_observed","items":[{"run_id":"45732471210","job_id":"139617595227","revision":"b2e7a0a018d7d7a79121a1b6d50003e61a8f60f6","name":"npm test","status":"completed","conclusion":"succe
+
+$ git range-diff 6e994c3..9d8ffae 465ea1f..b2e7a0a
+1:  0547dd5 = 1:  9c756a7 test: work-ticket sends a failing browser test to flake-or-regression and a ui or sharing ticket to group-device-check
+2:  162e35b = 2:  4336f1d feat: work-ticket uses flake-or-regression for a failing browser test and group-device-check for ui and sharing tickets
+3:  5d2a99e = 3:  76bc8e8 test: work-ticket sends a worse-but-flaky branch to the owner and never fixes an unwritten browser step unattended (Qodo on #147)
+4:  9d8ffae = 4:  b2e7a0a fix: work-ticket sends a worse-but-flaky branch to the owner and never fixes an unwritten browser step unattended (Qodo on #147)
