@@ -127,3 +127,38 @@ test('Qodo #226 (5, 6): a reused decision is linked to the ticket that reused it
   const c = lib.intakeComment({ n: 9, verdict: { state: 'ready', why: [] }, a: ok, b: ok, ice: 18, unverified: [{ claim: 'pings stop on leave', file: 'web/net.js', line: 3, why: "its quote isn't at the cited line" }] });
   assert.match(c, /Couldn't verify[\s\S]*pings stop on leave/);
 });
+
+// a bug ticket is proven on main before it can be ready: one bug stopped the build three times on 13 Nov because
+// "the reported failure doesn't reproduce and no cause was found"
+const failed = '✖ the share button sends the photo (2.1ms)\n  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n\n  0 !== 1\n\nℹ tests 1\nℹ pass 0\nℹ fail 1\n';
+test('repro: a test that fails on an assertion reproduces the bug; one that passes doesn\'t; anything else is broken', () => {
+  assert.equal(lib.reproVerdict?.({ exitCode: 1, out: failed }), 'reproduced');
+  assert.equal(lib.reproVerdict({ exitCode: 0, out: '✔ the share button sends the photo (1.2ms)\nℹ tests 1\nℹ pass 1\nℹ fail 0\n' }), 'not-reproduced');
+  assert.equal(lib.reproVerdict({ exitCode: 1, out: "✖ .agent/repro.test.mjs (40ms)\n  Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/w/web/nope.js'\nℹ tests 1\nℹ fail 1\n" }), 'broken', 'an import error');
+  assert.equal(lib.reproVerdict({ exitCode: 1, out: '✖ .agent/repro.test.mjs (30ms)\n  SyntaxError: Unexpected token \'}\'\nℹ tests 1\nℹ fail 1\n' }), 'broken', 'a syntax error');
+  assert.equal(lib.reproVerdict({ exitCode: 1, out: "✖ sends the photo (1ms)\n  TypeError: Cannot read properties of undefined (reading 'x')\nℹ tests 1\nℹ fail 1\n" }), 'broken', 'a crash');
+  assert.equal(lib.reproVerdict({ exitCode: 0, out: 'ℹ tests 0\nℹ pass 0\nℹ fail 0\n' }), 'broken', 'no test ran');
+  assert.equal(lib.reproVerdict({ exitCode: null, out: failed }), 'broken', 'a timeout');
+});
+test('repro: a bug that doesn\'t reproduce on main goes back; one that does is ready; a broken repro is tried again', () => {
+  const run = (repro) => lib.intakeDecide({ A: { rubric: ok, claims: [claim({ claim: 'x', verdict: 'holds' })] }, B: ok, lines, log, repro });
+  const no = run('not-reproduced');
+  assert.equal(no.verdict.state, 'not-ready'); assert.match(no.verdict.why.join(), /the bug doesn't reproduce on main/);
+  assert.equal(run('reproduced').verdict.state, 'ready');
+  assert.equal(run('broken').verdict.state, 'retry');
+  assert.equal(run(undefined).verdict.state, 'ready', 'not a bug: as before');
+});
+test('repro: the intake comment shows the repro test, or says the bug didn\'t reproduce', () => {
+  const base = { n: 9, verdict: { state: 'ready', why: [] }, a: ok, b: ok, ice: 18 };
+  const yes = lib.intakeComment({ ...base, repro: 'reproduced', reproTest: "test('sends the photo', () => {});" });
+  assert.match(yes, /Reproduced on main/); assert.match(yes, /<details>[\s\S]*test\('sends the photo'[\s\S]*<\/details>/);
+  assert.match(lib.intakeComment({ ...base, verdict: { state: 'not-ready', why: ["the bug doesn't reproduce on main"] }, repro: 'not-reproduced', reproTest: 'x' }), /\*\*Not reproduced on main:\*\*/);
+  assert.doesNotMatch(lib.intakeComment(base), /eproduced on main/, 'not a bug: no line');
+});
+test('repro: only a `type: bug` ticket gets the repro run', () => {
+  assert.equal(lib.isBug?.({ labels: [{ name: 'triage' }, { name: 'type: bug' }] }), true);
+  assert.equal(lib.isBug({ labels: [{ name: 'triage' }, { name: 'type: feature' }] }), false);
+  const src = readFileSync(new URL('../scripts/intake.mjs', import.meta.url), 'utf8');
+  assert.match(src, /if \(bug\) agent\(n, dir, 'repro', /);
+  assert.match(src, /const repro = bug \? runRepro\(n, dir\) : null;/);
+});
