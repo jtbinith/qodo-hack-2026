@@ -20,7 +20,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { appendFileSync, existsSync, mkdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { homedir, userInfo } from 'node:os';
 import { join, resolve, sep } from 'node:path';
-import { allPages, ghIsRead, transientGh, publicText, iceScore, renderDecisions, readDecisions, intakeComment, MUST_ASK, MAX_ASK, intakeDecide, withLabel, isBug, reproVerdict } from './runner-lib.mjs';
+import { allPages, ghIsRead, transientGh, publicText, iceScore, renderDecisions, readDecisions, intakeComment, MUST_ASK, MAX_ASK, intakeDecide, withLabel, isBug, reproVerdict, intakeRetry, INTAKE_RETRIES, bodyHash } from './runner-lib.mjs';
 
 const REPO = 'jtbinith/qodo-hack-2026', OWNER = 'jtbinith';
 const MAIN = join(homedir(), 'qodo-hack-2026');
@@ -128,7 +128,7 @@ function check(t, log) {
     if (bug) agent(n, dir, 'repro', PROMPT_R(n), REPRO);
     if (DRY) return null;
     const A = readJson(join(dir, '.agent', 'intake.json')), B = readJson(join(dir, '.agent', 'score.json'));
-    if (!A?.rubric || !B) { event(n, 'a scorer wrote no result: left in triage for the next pass'); return null; }
+    if (!A?.rubric || !B) { retryLater(n, t.body, 'a scorer wrote no result'); return null; }
     const root = realpathSync(dir);
     const lines = (f) => { try { const p = realpathSync(resolve(dir, f)); return p.startsWith(root + sep) ? readFileSync(p, 'utf8').split('\n') : null; } catch { return null; } };
     const repro = bug ? runRepro(n, dir) : null;
@@ -148,11 +148,16 @@ for (const t of withLabel(all, L.needs)) {
 }
 // 2. new and re-checked tickets
 let nextId = Math.max(0, ...log.open.map((q) => q.id), ...log.answered.map((q) => q.id)) + 1;
-for (const t of withLabel(all, L.triage, justSet).filter((x) => x.user.login === OWNER && labelledByMe(x.number, L.triage)).slice(0, LIMITS.perTick)) {
+const RETRIES = join(HOME, 'intake-retries.json'), retries = readJson(RETRIES) || {};
+const retryLater = (n, body, why) => {
+  const again = intakeRetry(retries, n, bodyHash(body)); writeFileSync(RETRIES, JSON.stringify(retries));
+  event(n, again ? `${why}: left in triage for the next pass` : `${why}, ${INTAKE_RETRIES + 1} times on this version of the ticket: skipped until its text changes`);
+};
+for (const t of withLabel(all, L.triage, justSet).filter((x) => x.user.login === OWNER && (retries[`${x.number}:${bodyHash(x.body)}`] || 0) <= INTAKE_RETRIES && labelledByMe(x.number, L.triage)).slice(0, LIMITS.perTick)) {
   event(t.number, 'checking');
   const r = check(t, log);
   if (!r) continue;
-  if (r.verdict.state === 'retry') { event(r.n, `${r.repro === 'broken' ? "the repro test didn't run cleanly" : 'the codebase check verified nothing'} (${r.verdict.why.join('; ')}): left in triage for the next pass`); continue; }
+  if (r.verdict.state === 'retry') { retryLater(r.n, t.body, `${r.repro === 'broken' ? "the repro test didn't run cleanly" : 'the codebase check verified nothing'} (${r.verdict.why.join('; ')})`); continue; }
   // the same question from another ticket is one entry in the Decisions issue, listing both tickets
   const open = r.open.map((q) => {
     const same = log.open.find((x) => x.question.trim().toLowerCase() === q.question.trim().toLowerCase());
