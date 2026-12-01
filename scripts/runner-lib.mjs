@@ -63,12 +63,12 @@ function skipRegex(text, i) {
 }
 const stripComments = (t) => t.replace(/^\s*(?:\/\/[^\n]*\n|\/\*[\s\S]*?\*\/)\s*/g, '');
 
-// Failures of the named tests that are assertions, not crashes: a unit test's ✖ block must hold an
-// AssertionError. A two-browser FAIL line comes from check(), which is an assertion by construction.
+// Failures of the named tests (any test, without names) that are assertions, not crashes: a unit test's
+// ✖ block must hold an AssertionError. A two-browser FAIL line comes from check(), which is an assertion by construction.
 export function assertionFailures(out, names) {
   const lines = out.split('\n'), hits = [];
   lines.forEach((l, i) => {
-    if (!names.some((nm) => l.includes(nm))) return;
+    if (names && !names.some((nm) => l.includes(nm))) return;
     if (/^FAIL /.test(l)) return hits.push(l);
     if (!/^\s*✖ /.test(l)) return;
     const end = lines.findIndex((x, j) => j > i && /^\s*(✖|✔|ℹ) /.test(x));
@@ -699,11 +699,15 @@ export function readDecisions(body, comments = [], owner) {
   return { open, answered };
 }
 const LABEL = { ready: 'ready for the agent', 'needs-decision': 'needs your decision', 'not-ready': 'needs a ticket fix', split: 'needs splitting' };
-export function intakeComment({ n, body, main, verdict, a, b, ice, wrong = [], unverified = [], moved = [], open = [], decided = [], reused = [], prdConflicts = [], held = 0 }) {
+export function intakeComment({ n, body, main, verdict, a, b, ice, wrong = [], unverified = [], moved = [], open = [], decided = [], reused = [], prdConflicts = [], held = 0, repro, reproTest = '' }) {
   const row = (k, f = (x) => x) => `| ${k} | ${f(a?.[k])} | ${f(b?.[k])} |`;
+  // the repro test, folded away, in a fence longer than any backtick run in it
+  const fold = () => { const t = String(reproTest).slice(0, 20000), f = '`'.repeat(Math.max(3, ...(t.match(/`+/g) || []).map((x) => x.length + 1))); return ['', '<details><summary><code>.agent/repro.test.mjs</code></summary>', '', `${f}js`, t, f, '', '</details>']; };
   return [`<!-- intake:${n}${body !== undefined ? ` body:${bodyHash(body)}` : ''}${main ? ` main:${main}` : ''} -->`, `**Intake: ${LABEL[verdict.state]}** · priority ${ice} (ICE)${verdict.why.length ? ` · ${verdict.why.join('; ')}` : ''}`, '',
     '| Rubric | Scorer A | Scorer B |', '|---|---|---|', row('clarity', (x) => `${x} of 3`), row('acceptance', (x) => `${x} of 3`), row('size'), row('independent', (x) => (x ? 'yes' : 'no')), '',
     `**Codebase Wisdom on main:** ${held} statement${held === 1 ? '' : 's'} held${wrong.length ? `, ${wrong.length} wrong:` : '.'}`, ...wrong.map((w) => `- ${w.claim}${w.correction ? ` → ${w.correction}` : ''}`),
+    ...(repro === 'reproduced' ? ['', '**Reproduced on main:** this test fails there on an assertion, because of the bug. The build can start from it.', ...fold()] : []),
+    ...(repro === 'not-reproduced' ? ['', "**Not reproduced on main:** this test of the bug passes there, so the bug doesn't reproduce. Say how to reproduce it, or close the ticket if it's fixed.", ...fold()] : []),
     ...(unverified.length ? ['', "**Couldn't verify** (assumptions for the agent to test and report):", ...unverified.map((c) => `- ${c.claim}${c.file ? ` (\`${c.file}${c.line ? `:${c.line}` : ''}\`)` : ''}${c.why ? `: ${c.why}` : ''}`)] : []),
     ...(moved.length ? ['', `**Small corrections** (line numbers out of date, or details that don't change what gets built; not a problem):`, ...moved.map((m) => `- ${m}`)] : []),
     ...(open.length ? ['', '**Questions for you** (answer in the Decisions issue):', ...open.map((d) => `- **D-${d.id}** ${d.question} → Recommended: ${d.recommended}`)] : []),
@@ -731,11 +735,15 @@ export function passedIntake(comments, n, owner, body) {
 // Decisions issue. Stops only for: must-ask questions (at most 3: more means the ticket needs more
 // detail), a PRD conflict not yet accepted, a material wrong statement, or a rubric line that fails.
 export const MAX_ASK = 3;
-export function intakeDecide({ A, B, lines, log }) {
+// repro: for a bug ticket, reproVerdict of its repro test on main; undefined for any other ticket
+export function intakeDecide({ A, B, lines, log, repro }) {
   const w = wisdomVerdict(A, lines);
   const reused = [], fresh = [];
+  const retry = (why) => ({ w, repro, open: [], decide: [], reused: [], prdConflicts: [], corrections: [], verdict: { state: 'retry', why: [why], size: '>4h' } });
   // a Wisdom check that verified nothing can't vouch for the ticket: intake tries it again (Qodo on #225)
-  if (w.state === 'invalid') return { w, open: [], decide: [], reused: [], prdConflicts: [], corrections: [], verdict: { state: 'retry', why: [w.why], size: '>4h' } };
+  if (w.state === 'invalid') return retry(w.why);
+  // a repro that didn't run cleanly proves nothing either way: never ready, never sent back
+  if (repro === 'broken') return retry("the repro test crashed, timed out or ran no test");
   const same = (a, b) => String(a || '').trim().toLowerCase().replace(/[?.!\s]+$/, '') === String(b || '').trim().toLowerCase().replace(/[?.!\s]+$/, '');
   // by its D-number, or the same question asked again without one (Qodo on #225)
   const reuse = (r, text) => log.answered.find((x) => x.id === Number(/D-(\d+)/.exec(r || '')?.[1])) || (text ? log.answered.find((x) => same(x.question, text)) : undefined);
@@ -751,9 +759,20 @@ export function intakeDecide({ A, B, lines, log }) {
   for (const c of Array.isArray(A?.prd?.conflicts) ? A.prd.conflicts.filter((c) => c && c.prd) : []) { const d = reuse(c.reuse); if (!d) prdConflicts.push(c); else if (/^\s*no\b/i.test(d.answer)) rejected.push(d); else if (!reused.includes(d)) reused.push(d); }
   let verdict = intakeVerdict({ a: A?.rubric, b: B, wrong: w.wrong || [], open, prdConflicts });
   if (rejected.length) verdict = { ...verdict, state: 'not-ready', why: [...(verdict.state === 'not-ready' ? verdict.why : []), ...rejected.map((d) => `D-${d.id}: change the ticket to match the PRD`)] };
+  if (repro === 'not-reproduced') verdict = { ...verdict, state: 'not-ready', why: [...(verdict.state === 'not-ready' ? verdict.why : []), "the bug doesn't reproduce on main"] };
   if (verdict.state === 'needs-decision' && open.length > MAX_ASK) verdict = { ...verdict, state: 'not-ready', why: [`${open.length} questions only I can answer: the ticket needs more detail first`] };
   const corrections = [...(w.moved || []), ...(w.minor || [])];
-  return { w, open, decide, reused, prdConflicts, corrections, verdict };
+  return { w, repro, open, decide, reused, prdConflicts, corrections, verdict };
+}
+// A bug ticket is proven on main first (a bug that didn't reproduce stopped the build three times, 13 Nov).
+export const isBug = (t) => (t?.labels || []).some((l) => (l.name || l) === 'type: bug');
+// The repro test's run on main: it reproduces the bug only by failing on an assertion; passing means the
+// bug isn't there; a crash, an import or syntax error, a timeout (no exit code) or no test at all is broken
+export function reproVerdict({ exitCode, out }) {
+  out = String(out || '');
+  if (!Number.isInteger(exitCode)) return 'broken';
+  if (exitCode !== 0) return assertionFailures(out).length ? 'reproduced' : 'broken';
+  return /^\s*ℹ pass [1-9]/m.test(out) && !/^\s*ℹ fail [1-9]/m.test(out) ? 'not-reproduced' : 'broken';
 }
 // The build lane's Wisdom check (#217): after intake, it only advises. A material wrong statement still
 // stops the build; a new question or an immaterial correction goes to the agent (#169, 1 Dec).
