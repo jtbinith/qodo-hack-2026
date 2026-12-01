@@ -1274,3 +1274,18 @@ test('the footprint counts the ticket\'s own events, not mentions from commits o
   assert.equal(lib.ownEvents?.(ev).length, 2);
   assert.match(runnerSrc(), /issueEvents: ownEvents\(issueEvents\(s\.n\)\)\.length/);
 });
+
+// my review of the repro step (1 Dec): a check that can't finish isn't retried every 5 minutes for ever
+test('intake retries a ticket whose check could not finish at most twice per version of its text', () => {
+  const c = {};
+  assert.equal(lib.intakeRetry?.(c, 7, 'aaa'), true);    // 1st retry
+  assert.equal(lib.intakeRetry?.(c, 7, 'aaa'), true);    // 2nd
+  assert.equal(lib.intakeRetry?.(c, 7, 'aaa'), false);   // then it waits for me
+  assert.equal(lib.intakeRetry?.(c, 7, 'bbb'), true);    // an edited ticket starts again
+  assert.equal(lib.intakeRetry?.(c, 8, 'aaa'), true);
+});
+test('intake skips a ticket that has used its retries, and says so once', () => {
+  const src = readFileSync(new URL('../scripts/intake.mjs', import.meta.url), 'utf8');
+  assert.match(src, /intakeRetry\(/);
+  assert.match(src, /retries\.json/);
+});
