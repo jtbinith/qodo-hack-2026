@@ -1690,8 +1690,6 @@ function startDrag(ps, cx, cy, moved = false, pointer = null, home = null) {
 // F17: a carry is a drag with no button held, picked up with Move from a deck's actions. It follows the mouse
 // until the next primary click drops it the way a let-go does; Esc, or the tab going away, puts it back
 let lastDownType = null;   // the last press on the table: only a mouse's right-click opens the actions sheet
-let lastPointerType = null;   // the last press anywhere: Move is offered only to a mouse, the one pointer that can drop it
-addEventListener('pointerdown', (e) => { lastPointerType = e.pointerType; }, true);
 const EAT_CLICK_MS = 500;  // the click that follows a carry's drop is swallowed, so it doesn't also press a button
 let eatClickUntil = 0;
 function startCarry(ps) {
@@ -1711,7 +1709,7 @@ cv.addEventListener('contextmenu', (e) => {
     drag = null;
   }
   const d = hit(e.clientX, e.clientY);
-  if (d) { e.preventDefault(); openDeckActions(d); }
+  if (d) { e.preventDefault(); openDeckActions(d, true); }   // the one way in that offers Move: a mouse is here to drop it
 });
 addEventListener('click', (e) => { if (eatClickUntil && performance.now() < eatClickUntil) { e.stopPropagation(); e.preventDefault(); } eatClickUntil = 0; }, true);
 const putBackCarry = () => { if (drag?.carry) closeTop(); };
@@ -2713,14 +2711,14 @@ function showDeckLayer() {
 }
 // 6.3: a deck's actions as a list
 let actDeck = null;
-function openDeckActions(d) {
+function openDeckActions(d, byMouse = false) {
   actDeck = d; const mine = d.owner === id, n = d.pids.length, ps = d.pids.map((k) => prints.get(k)).filter(Boolean), all = `${n} photo${n === 1 ? '' : 's'}`;
   $('datitle').textContent = mine ? 'Your deck' : `${nameOf(d.owner)}’s deck`;
   $('daopensub').textContent = `See all ${all}`;
   $('dapick').textContent = `Pick all ${n}`;
   $('daget').textContent = `Get all ${n} · ${mb(ps.reduce((a, p) => a + p.size, 0))}`; $('daget').hidden = mine;
   $('dahide').textContent = `Hide ${nameOf(d.owner)}’s photos`; $('dahide').hidden = mine;
-  $('damove').hidden = lastPointerType !== 'mouse';   // touch and pen drag as today; a carry needs a mouse to drop it
+  $('damove').hidden = !byMouse;   // only a mouse right-click offers Move, since only a mouse click drops a carry; keys have the arrows, touch and pen drag
   openSheet('deckacts');
 }
 const actPrints = () => (actDeck ? actDeck.pids.map((k) => prints.get(k)).filter(Boolean) : []);
