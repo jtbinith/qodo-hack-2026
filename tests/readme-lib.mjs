@@ -1,4 +1,35 @@
-// What the README names that doesn't exist (#252). Stub: the real check comes in the next commit
+// What the README names that doesn't exist (#252). Pure: it takes the README's text, package.json's scripts and
+// { exists(path), list(dir) } (list returns a folder's entry names, or null when there is no such folder), and
+// returns each missing command ("npm run <name>", "npm test") and path, in the order the README names them
+const FOLDERS = /^(scripts|web|docs|tests)\//;
+const TOP_LEVEL = /^[\w.-]+(\/|\.[A-Za-z0-9]+)$/; // AGENTS.md, .github/: one name ending in / or with an extension
+
 export function missingFromReadme(text, scripts, { exists, list }) {
-  return [];
+  const missing = [];
+  const add = (what) => { if (!missing.includes(what)) missing.push(what); };
+
+  // Commands, anywhere in the file, fenced blocks included (D-64)
+  for (const m of text.matchAll(/\bnpm\s+(test\b|run\s+(?:--\s+)?([\w:.@/-]+))/g)) {
+    const name = m[2] ?? 'test';
+    if (!Object.hasOwn(scripts, name)) add(m[2] ? `npm run ${name}` : 'npm test');
+  }
+
+  // Paths, only from inline single-backtick spans outside fenced blocks (D-66)
+  const inline = text.replace(/^```[^\n]*\n[\s\S]*?^```[^\n]*$/gm, '');
+  for (const [, token] of inline.matchAll(/`([^`\s]+)`/g)) {
+    if (!FOLDERS.test(token) && !TOP_LEVEL.test(token)) continue;
+    if (!pathExists(token, exists, list)) add(token);
+  }
+  return missing;
+}
+
+// A * is expanded in the last part only (D-62): the path passes when at least one entry in its folder matches
+function pathExists(path, exists, list) {
+  if (!path.includes('*')) return exists(path);
+  const slash = path.replace(/\/$/, '').lastIndexOf('/');
+  const dir = path.slice(0, slash + 1);
+  const last = path.slice(slash + 1).replace(/\/$/, '');
+  if (dir.includes('*')) return false;
+  const pattern = new RegExp('^' + last.split('*').map((s) => s.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('.*') + '$');
+  return (list(dir) ?? []).some((name) => pattern.test(name));
 }
