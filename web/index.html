@@ -1701,8 +1701,12 @@ function startCarry(ps) {
 const carrying = (e) => drag?.carry && e.pointerType === 'mouse';
 const matches = (e) => (drag?.carry ? carrying(e) : !!drag && e.pointerId === drag.pointer);
 const endCarry = (was) => { if (was?.carry) cv.style.cursor = ''; };
+// a right-click anywhere doesn't drop or cancel a carry. A Mac Ctrl+click is one whose press and release are button 0:
+// its contextmenu marks the press, so that release doesn't drop it; the next press clears the mark
+addEventListener('pointerdown', () => { if (drag?.carry) drag.menu = false; }, true);
+addEventListener('contextmenu', (e) => { if (drag?.carry) { drag.menu = true; e.preventDefault(); } }, true);
 cv.addEventListener('contextmenu', (e) => {
-  if (drag?.carry) return e.preventDefault();   // a right-click doesn't drop or cancel a carry
+  if (drag?.carry) return;
   if (lastDownType !== 'mouse') return;          // touch and pen keep their long hold (the preview)
   if (drag && !drag.moved) {   // a Mac Ctrl+click is a right-click whose press is button 0: it doesn't start a drag either
     if (cv.hasPointerCapture(drag.pointer)) cv.releasePointerCapture(drag.pointer);
@@ -1717,7 +1721,7 @@ addEventListener('blur', putBackCarry);
 document.addEventListener('visibilitychange', () => { if (document.hidden) putBackCarry(); });
 cv.addEventListener('pointerdown', (e) => {
   lastDownType = e.pointerType;
-  if (e.pointerType === 'mouse' && e.button !== 0) return;   // a right-click opens the actions sheet, never a drag
+  if (e.pointerType === 'mouse' && e.button !== 0) return;  // a right-click opens the actions sheet, never a drag
   if (drag?.carry && e.pointerType !== 'mouse') closeTop();   // a carry only a mouse can drop: touch and pen put it back and go on as today
   if (drag) return;   // one drag at a time: another finger doesn't take it over
   cv.setPointerCapture(e.pointerId);
@@ -1757,7 +1761,7 @@ addEventListener('pointercancel', (e) => {
 addEventListener('pointerup', (e) => {
   if (!matches(e)) return;
   if (drag.carry) {
-    if (e.button !== 0) return;   // only a primary click drops a carry
+    if (e.button !== 0 || drag.menu) return;   // only a primary click drops a carry, never a right-click (a Mac Ctrl+click)
     eatClickUntil = performance.now() + EAT_CLICK_MS;
     if (drag.sx === null) return closeTop();   // dropped before it ever moved: nothing to drop, it stays put
   }
