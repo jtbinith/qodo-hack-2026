@@ -107,3 +107,34 @@ test('a Mac Ctrl+click (a right-click) opens the actions sheet without also open
   assert.deepEqual(toasts.filter((m) => /Yours|Already yours/.test(String(m?.text ?? m))), [], 'nor did it try to save');
   await ctx.close();
 });
+
+// blind review: a Mac Ctrl+click is a right-click whose press and release are button 0, so during a carry it must
+// neither drop nor cancel it (D-60), and the next plain click must still drop it
+test('a Mac Ctrl+click during a carry neither drops nor cancels it, and the next click still drops it', async () => {
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const page = await open(ctx);
+  const at = await myDeck(page);
+  await page.mouse.move(at.x, at.y); await page.mouse.down({ button: 'right' }); await page.mouse.up({ button: 'right' });
+  await settled(page);
+  await page.locator('#damove').click();
+  await page.locator('#deckacts').waitFor({ state: 'hidden', timeout: 5000 });
+  const cursor = () => page.evaluate(() => document.getElementById('c').style.cursor);
+  await page.mouse.move(at.x - 60, at.y - 30, { steps: 4 });
+  assert.equal(await cursor(), 'grabbing', 'control: the deck is carried');
+  const t = { x: at.x - 120, y: at.y - 60 };
+  await page.mouse.move(t.x, t.y, { steps: 4 });
+  // as the Mac sends it: button 0 down, contextmenu on the press to whatever is under the pointer, button 0 up
+  // (Linux Chromium doesn't fire it, so it is sent here)
+  await page.keyboard.down('Control');
+  await page.mouse.down();
+  await page.evaluate(({ x, y }) => document.elementFromPoint(x, y).dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: x, clientY: y, ctrlKey: true, button: 0 })), t);
+  await page.mouse.up();
+  await page.keyboard.up('Control');
+  await page.waitForTimeout(300);
+  assert.equal(await cursor(), 'grabbing', 'a right-click (Mac Ctrl+click) dropped the carry');
+  await page.mouse.move(t.x - 20, t.y - 10, { steps: 2 });
+  await page.mouse.down(); await page.mouse.up();
+  await page.waitForTimeout(300);
+  assert.equal(await cursor(), '', 'the plain click after it didn’t drop the carry');
+  await ctx.close();
+});
