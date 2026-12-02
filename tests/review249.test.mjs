@@ -66,6 +66,28 @@ test('a mouse carry doesn’t swallow a touch: the touch puts the carry back and
   await ctx.close();
 });
 
+// Qodo, PR #249 at 08ea64b: a sheet opened from the keyboard after an earlier mouse press offered Move, a carry that
+// only a mouse click can drop. Whatever the last press was, a sheet opened from the keyboard has no Move.
+async function keyboardSheet(how) {
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const page = await open(ctx);
+  const at = await myDeck(page);
+  await page.mouse.click(4, 790);   // an earlier mouse press, away from every deck
+  await page.keyboard.press('Escape');
+  assert.ok(!(await page.locator('#deckacts').isVisible()) && !(await page.locator('#deckbox').isVisible()), 'nothing open before the keys');
+  await page.evaluate(({ key, acts }) => {
+    const b = document.querySelector(`.deckbtn[data-key="${CSS.escape(key)}"]`);
+    (acts ? b.parentElement.querySelector('.deckacts') : b).focus();
+  }, { key: at.key, acts: how === 'actions' });
+  await page.keyboard.press(how === 'actions' ? 'Enter' : how);
+  await settled(page);
+  assert.ok(!(await page.locator('#damove').isVisible()), `Move is offered in a sheet opened with ${how}: only a mouse click could drop it`);
+  await ctx.close();
+}
+test('a sheet opened with Shift+F10 after a mouse press has no Move', () => keyboardSheet('Shift+F10'));
+test('a sheet opened with the ContextMenu key after a mouse press has no Move', () => keyboardSheet('ContextMenu'));
+test('a sheet opened with Enter on the Actions button after a mouse press has no Move', () => keyboardSheet('actions'));
+
 test('a Mac Ctrl+click (a right-click) opens the actions sheet without also opening or saving the deck', async () => {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
   const page = await open(ctx);
