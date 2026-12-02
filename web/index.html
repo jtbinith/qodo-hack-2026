@@ -781,6 +781,7 @@
   <span class="handle" aria-hidden="true"></span>
   <h2 id="datitle"></h2>
   <button type="button" class="item" id="daopen"><span><b>Open</b><small id="daopensub"></small></span></button>
+  <button type="button" class="item" id="damove">Move</button>
   <button type="button" class="item" id="dasend"><span><b>Send to…</b><small>Same as flicking it</small></span></button>
   <button type="button" class="item" id="dapick"></button>
   <button type="button" class="item" id="daget"></button>
@@ -1686,7 +1687,33 @@ function startDrag(ps, cx, cy, moved = false, pointer = null, home = null) {
   const p = ps[ps.length - 1], [ox, oy] = world(p);
   drag = { ps, p, pointer, sx: cx, sy: cy, ox, oy, moved, home, samples: [{ x: cx, y: cy, t: performance.now() }] };
 }
+// F17: a carry is a drag with no button held, picked up with Move from a deck's actions. It follows the mouse
+// until the next primary click drops it the way a let-go does; Esc, or the tab going away, puts it back
+let lastDownType = null;   // the last press on the table: only a mouse's right-click opens the actions sheet
+const EAT_CLICK_MS = 500;  // the click that follows a carry's drop is swallowed, so it doesn't also press a button
+let eatClickUntil = 0;
+function startCarry(ps) {
+  if (drag || !ps.length) return;
+  flies = flies.filter((f) => !f.ps.some((q) => ps.includes(q)));
+  startDrag(ps, null, null, true);
+  drag.carry = true; drag.samples = []; cv.style.cursor = 'grabbing';
+}
+const carrying = (e) => drag?.carry && e.pointerType === 'mouse';
+const matches = (e) => (drag?.carry ? carrying(e) : !!drag && e.pointerId === drag.pointer);
+const endCarry = (was) => { if (was?.carry) cv.style.cursor = ''; };
+cv.addEventListener('contextmenu', (e) => {
+  if (drag?.carry) return e.preventDefault();   // a right-click doesn't drop or cancel a carry
+  if (lastDownType !== 'mouse') return;          // touch and pen keep their long hold (the preview)
+  const d = hit(e.clientX, e.clientY);
+  if (d) { e.preventDefault(); openDeckActions(d); }
+});
+addEventListener('click', (e) => { if (eatClickUntil && performance.now() < eatClickUntil) { e.stopPropagation(); e.preventDefault(); } eatClickUntil = 0; }, true);
+const putBackCarry = () => { if (drag?.carry) closeTop(); };
+addEventListener('blur', putBackCarry);
+document.addEventListener('visibilitychange', () => { if (document.hidden) putBackCarry(); });
 cv.addEventListener('pointerdown', (e) => {
+  lastDownType = e.pointerType;
+  if (e.pointerType === 'mouse' && e.button !== 0) return;   // a right-click opens the actions sheet, never a drag
   if (drag) return;   // one drag at a time: another finger doesn't take it over
   cv.setPointerCapture(e.pointerId);
   const d = hit(e.clientX, e.clientY);
@@ -1702,7 +1729,11 @@ const sendMove = (final, { ps, p } = drag) => {
 };
 // moves and the let-go are heard on the window, so a photo pulled out of the deck sheet keeps following the finger
 addEventListener('pointermove', (e) => {
-  if (!drag || e.pointerId !== drag.pointer) return;
+  if (!matches(e)) return;
+  if (drag.sx === null) {   // a carry starts from wherever the pointer first moves once the sheet has gone
+    if (!$('deckacts').hidden) return;
+    drag.sx = e.clientX; drag.sy = e.clientY;
+  }
   const dx = e.clientX - drag.sx, dy = e.clientY - drag.sy;
   if (Math.hypot(dx, dy) > 8) drag.moved = true;
   drag.samples.push({ x: e.clientX, y: e.clientY, t: performance.now() }); if (drag.samples.length > 12) drag.samples.shift();
@@ -1719,7 +1750,13 @@ addEventListener('pointercancel', (e) => {
   const [x, y] = world(p); land(ps, p, { x: ox, y: oy }, [{ x, y }]);
 });
 addEventListener('pointerup', (e) => {
-  if (!drag || e.pointerId !== drag.pointer) return;
+  if (!matches(e)) return;
+  if (drag.carry) {
+    if (e.button !== 0) return;   // only a primary click drops a carry
+    eatClickUntil = performance.now() + EAT_CLICK_MS;
+    if (drag.sx === null) return closeTop();   // dropped before it ever moved: nothing to drop, it stays put
+  }
+  endCarry(drag);
   const { ps, p, moved, ox, oy, samples } = drag;
   if (!moved) { drag = null; return ps.length === 1 ? save(p) : openDeck(ps.map((q) => q.pid)); }   // a tap: save it, or open the deck
   const onMap = mapHit(e.clientX, e.clientY); showDropMap(false);
@@ -2680,6 +2717,7 @@ function openDeckActions(d) {
 }
 const actPrints = () => (actDeck ? actDeck.pids.map((k) => prints.get(k)).filter(Boolean) : []);
 $('daopen').onclick = () => { const d = actDeck; closeSheet('deckacts', () => { if (d) openDeck(d.pids); }); };
+$('damove').onclick = () => { const ps = actPrints(); startCarry(ps); closeSheet('deckacts'); };   // the whole deck, as a drag; it follows once the sheet has gone
 $('dasend').onclick = () => { const ps = actPrints(); closeSheet('deckacts', () => { if (ps.length) openSendTo(ps); }); };
 $('dapick').onclick = () => { for (const p of actPrints()) picked.add(p.pid); showPicks(); closeSheet('deckacts'); };
 $('daget').onclick = () => { const only = new Set(actPrints().map((p) => p.pid).filter((k) => !sharingOne.has(k))); for (const k of only) picked.add(k); showPicks(); getPicked(only); closeSheet('deckacts'); };   // inside the tap; just this deck
@@ -2735,7 +2773,7 @@ const SHEETS = [...OVERLAYS, 'keysbox', 'deckacts', 'previewbox', 'sendbox', 're
 const openNow = () => SHEETS.find((k) => $(k) && !$(k).hidden);
 function closeTop() {
   if (drag) {   // a drag goes back where it started: its deck, for a photo pulled out of one
-    const { ps, p, ox, oy } = drag; moveAll(ps, p, ox, oy); if (drag.home) Object.assign(p, drag.home);
+    const { ps, p, ox, oy } = drag; moveAll(ps, p, ox, oy); if (drag.home) Object.assign(p, drag.home); endCarry(drag);
     drag = null; showDropMap(false); sendMove(true, { ps, p }); return true;
   }
   if (!$('menubox').hidden) { closeMenu(); return true; }
@@ -2745,6 +2783,24 @@ function closeTop() {
   if (k) { if (k === 'previewbox') $('previewback').click(); else closeSheet(k); return true; }
   if (!$('decklist').hidden) { listView(false); return true; }
   return false;
+}
+// F17: arrow keys move a focused deck. Across a seam it is a drop, as with the mouse; at an outer edge it stops
+const ARROW_STEP = { plain: 10, shift: 50 };   // px a press
+const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+function arrowMove(key, [ux, uy], step) {
+  const d = groupDecks(visiblePrints()).find((x) => x.key === key);
+  if (!d) return;
+  const ps = d.pids.map((k) => prints.get(k)).filter(Boolean), p = d.top, [x, y] = world(p), nx = x + ux * step, ny = y + uy * step;
+  const was = screenAt(x + p.w / 2, y + p.h / 2), to = screenAt(nx + p.w / 2, ny + p.h / 2);
+  if (!to) return;   // off every screen: it stays at the edge, and no Send to… from a key
+  flies = flies.filter((f) => !f.ps.some((q) => ps.includes(q)));
+  if (to === was) { moveAll(ps, p, nx, ny); sendMove(true, { ps, p }); }
+  else { land(ps, p, { x, y }, [{ x: nx, y: ny }]); speak(`On ${deviceName(to)}`); }
+  // a deck's key is where it is, so the button in focus takes the new one and stays (showDeckLayer keeps items by key)
+  const item = [...$('decklayer').children].find((el) => el.dataset.key === key), now = `${p.owner}|${p.anchor}|${p.x}|${p.y}`;
+  const taken = [...$('decklayer').children].some((el) => el.dataset.key === now);   // put down on another deck: they are one now
+  if (item && !taken) { item.dataset.key = now; item.children[0].dataset.key = now; }
+  showDeckLayer();
 }
 function onKey(e) {
   if (!$('lobby').hidden || !net) return;
@@ -2758,6 +2814,11 @@ function onKey(e) {
     if (e.key === ' ') { togglePick(tile.dataset.pid); tile.classList.toggle('on', picked.has(tile.dataset.pid)); }
     else { const list = [...$('decktiles').querySelectorAll('button[data-pid]')].map((t) => prints.get(t.dataset.pid)).filter(Boolean); openPreview(list, list.findIndex((p) => p.pid === tile.dataset.pid)); }
     return;
+  }
+  const deckKey = e.target?.closest?.('.deckbtn')?.dataset.key;
+  if (deckKey && ARROWS[e.key] && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    if (drag || openNow() || !$('menubox').hidden || !$('joinmode').hidden) return;   // the same gate as the shortcuts
+    e.preventDefault(); return arrowMove(deckKey, ARROWS[e.key], e.shiftKey ? ARROW_STEP.shift : ARROW_STEP.plain);
   }
   const act = keyAction(e);
   if (!act) return;
