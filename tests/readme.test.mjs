@@ -33,6 +33,16 @@ test('every command and path the real README names exists', () => {
   assert.deepEqual(missingFromReadme(readme, scripts, disk), []);
 });
 
+test('the real README check is not empty: it reads the commands and paths in the README', () => {
+  const none = { exists: () => false, list: () => null };
+  const missing = missingFromReadme(readme, {}, none);
+  for (const named of ['npm test', 'npm run test:browsers:live', 'web/check.js', 'scripts/intake.mjs',
+    'scripts/systemd/*.service', 'AGENTS.md', '.github/', 'scripts/']) {
+    assert.ok(missing.includes(named), `reads ${named}: ${JSON.stringify(missing)}`);
+  }
+  assert.ok(!missing.some((m) => m.startsWith('~')), 'skips ~/ paths');
+});
+
 test('a README naming npm run test:nope or scripts/missing.mjs fails, naming each', () => {
   const text = 'Run `npm run test:nope` and look at `scripts/missing.mjs`.\n';
   const missing = missingFromReadme(text, fakeScripts, fake);
