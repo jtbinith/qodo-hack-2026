@@ -1,0 +1,84 @@
+// The README's commands and paths stay true (#252): every `npm test` and `npm run <name>` it names is a script in
+// package.json, and every repo path it names in backticks exists. Only README.md is checked, not docs/
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, existsSync, readdirSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
+import { missingFromReadme } from './readme-lib.mjs';
+
+const root = fileURLToPath(new URL('..', import.meta.url));
+const readme = readFileSync(join(root, 'README.md'), 'utf8');
+const { scripts } = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
+const disk = {
+  exists: (p) => existsSync(join(root, p)),
+  list: (dir) => { try { return readdirSync(join(root, dir)); } catch { return null; } },
+};
+
+// A small repo for the fixtures: what exists and what each folder holds
+const files = new Set(['AGENTS.md', 'scripts/', 'scripts/intake.mjs', 'scripts/systemd/', 'scripts/systemd/qodo-agent.service',
+  'web/', 'web/check.js', 'docs/', 'docs/PRD.md', 'tests/', '.github/']);
+const fake = {
+  exists: (p) => files.has(p) || files.has(p + '/'),
+  list: (dir) => {
+    const d = dir.replace(/\/?$/, '/');
+    if (!files.has(d)) return null;
+    return [...files].filter((f) => f.startsWith(d) && f !== d && !f.slice(d.length).replace(/\/$/, '').includes('/'))
+      .map((f) => f.slice(d.length).replace(/\/$/, ''));
+  },
+};
+const fakeScripts = { test: 'x', 'test:unit': 'x', 'test:browsers': 'x' };
+
+test('every command and path the real README names exists', () => {
+  assert.deepEqual(missingFromReadme(readme, scripts, disk), []);
+});
+
+test('a README naming npm run test:nope or scripts/missing.mjs fails, naming each', () => {
+  const text = 'Run `npm run test:nope` and look at `scripts/missing.mjs`.\n';
+  const missing = missingFromReadme(text, fakeScripts, fake);
+  assert.ok(missing.some((m) => m.includes('test:nope')), `names test:nope: ${JSON.stringify(missing)}`);
+  assert.ok(missing.some((m) => m.includes('scripts/missing.mjs')), `names scripts/missing.mjs: ${JSON.stringify(missing)}`);
+  assert.equal(missing.length, 2);
+});
+
+test('npm test and npm run <name> are found anywhere, fenced blocks included, ignoring -- and arguments', () => {
+  const text = [
+    'Run `npm test` then `npm run test:unit`.',
+    '```sh',
+    'npm run test:browsers -- --relay',
+    'npm run -- test:gone --x',
+    'npm run test:fenced   # a comment',
+    '```',
+  ].join('\n');
+  assert.deepEqual(missingFromReadme(text, fakeScripts, fake).sort(), ['npm run test:fenced', 'npm run test:gone']);
+  assert.deepEqual(missingFromReadme('Run `npm test`.', { 'test:unit': 'x' }, fake), ['npm test']);
+});
+
+test('backticked repo paths are checked: the four folders and top-level names with an extension or a trailing /', () => {
+  const ok = '`scripts/intake.mjs` `web/check.js` `docs/PRD.md` `tests/` `scripts/` `AGENTS.md` `.github/`';
+  assert.deepEqual(missingFromReadme(ok, fakeScripts, fake), []);
+  const bad = '`web/gone.js` `docs/gone/` `tests/nope.test.mjs` `LICENSE.md` `.claude/`';
+  assert.deepEqual(missingFromReadme(bad, fakeScripts, fake).sort(), ['.claude/', 'LICENSE.md', 'docs/gone/', 'tests/nope.test.mjs', 'web/gone.js'].sort());
+});
+
+test('a path with * passes when at least one entry in its folder matches, and a miss names the pattern', () => {
+  assert.deepEqual(missingFromReadme('`scripts/systemd/*.service`', fakeScripts, fake), []);
+  assert.deepEqual(missingFromReadme('`scripts/systemd/*.timer`', fakeScripts, fake), ['scripts/systemd/*.timer']);
+  assert.deepEqual(missingFromReadme('`scripts/nowhere/*.service`', fakeScripts, fake), ['scripts/nowhere/*.service']);
+  // . in the pattern is a literal dot, not any character
+  assert.deepEqual(missingFromReadme('`scripts/systemd/*xservice`', fakeScripts, fake), ['scripts/systemd/*xservice']);
+});
+
+test('tokens that are not repo paths are ignored: names, settings, ~/ paths, URLs and links', () => {
+  const text = [
+    '`qodo-gate` `test:` `PATH=` `QODO_DRY_RUN=1` `QODO_STATE` `main` `found-by: factory`',
+    '`~/.claude/settings.json` `~/.config/qodo-agent/env` `https://example.com/x.js`',
+    '[PRD](docs/GONE.md) <img src="docs/img/gone.png">',
+  ].join('\n');
+  assert.deepEqual(missingFromReadme(text, fakeScripts, fake), []);
+});
+
+test('paths inside fenced blocks are not read as inline spans', () => {
+  const text = ['```mermaid', 'A[`scripts/gone.mjs`] --> B', '```', '```sh', 'cat `web/gone.js`', '```'].join('\n');
+  assert.deepEqual(missingFromReadme(text, fakeScripts, fake), []);
+});
