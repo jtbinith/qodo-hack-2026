@@ -18,8 +18,9 @@ export function missingFromReadme(text, scripts, { exists, list }) {
   // Paths, only from inline single-backtick spans outside fenced blocks (D-66)
   const inline = text.replace(/^```[^\n]*\n[\s\S]*?^```[^\n]*$/gm, '');
   // Spans are paired left to right, then a span with a space in it is skipped. Matching only space-free spans would
-  // pair one span's closing backtick with the next one's opening backtick
-  for (const [, token] of inline.matchAll(/`([^`\n]+)`/g)) {
+  // pair one span's closing backtick with the next one's opening backtick. As in Markdown, a run of N backticks
+  // opens a span that closes at the next run of exactly N (``a`b``), and a run that never closes is plain text
+  for (const [, , token] of inline.matchAll(/(?<!`)(`+)(?!`)([^\n]*?[^`\n])\1(?!`)/g)) {
     if (/\s/.test(token)) continue;
     if (!FOLDERS.test(token) && !TOP_LEVEL.test(token)) continue;
     if (!pathExists(token, exists, list)) add(token);
