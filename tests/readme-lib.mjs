@@ -28,7 +28,9 @@ export function missingFromReadme(text, scripts, { exists, list }) {
 }
 
 // A * is expanded in the last part only (D-62): the path passes when at least one entry in its folder matches
+// A .. part counts as missing: it can climb out of the repo and name something that exists only on this machine
 function pathExists(path, exists, list) {
+  if (path.split('/').includes('..')) return false;
   if (!path.includes('*')) return exists(path);
   const slash = path.replace(/\/$/, '').lastIndexOf('/');
   const dir = path.slice(0, slash + 1);
