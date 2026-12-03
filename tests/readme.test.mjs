@@ -99,6 +99,11 @@ test('npm run --silent <name> checks <name>, not the flag (blind review)', () =>
   assert.deepEqual(missingFromReadme('npm run -s --silent test:gone', fakeScripts, fake), ['npm run test:gone']);
 });
 
+test('backticks pair left to right: a missing path right after a span with a space is still reported (blind review)', () => {
+  const text = 'Run `npm test`/`tests/gone.test.mjs` before pushing.\n';
+  assert.deepEqual(missingFromReadme(text, { test: 'x' }, fake), ['tests/gone.test.mjs']);
+});
+
 test('paths inside fenced blocks are not read as inline spans', () => {
   const text = ['```mermaid', 'A[`scripts/gone.mjs`] --> B', '```', '```sh', 'cat `web/gone.js`', '```'].join('\n');
   assert.deepEqual(missingFromReadme(text, fakeScripts, fake), []);
