@@ -145,6 +145,21 @@ test('a blank line with Windows line endings ends a span too, so a missing path 
   assert.deepEqual(missingFromReadme('Set `QODO_DRY_RUN=1\r\nnpm test` and see `scripts/gone.mjs`.\r\n', { test: 'x' }, fake), ['scripts/gone.mjs']);
 });
 
+test('a span ends with its list item, heading or table row, so a stray backtick there does not hide the next block\'s missing path (Qodo)', () => {
+  // A list item, - * + or numbered, starts a new block
+  assert.deepEqual(missingFromReadme('- A stray ` here\n- Then `web/gone.js` here\n', {}, fake), ['web/gone.js']);
+  assert.deepEqual(missingFromReadme('* A stray ` here\n* Then `web/gone.js` here\n', {}, fake), ['web/gone.js']);
+  assert.deepEqual(missingFromReadme('1. A stray ` here\n2) Then `web/gone.js` here\n', {}, fake), ['web/gone.js']);
+  assert.deepEqual(missingFromReadme('Some prose with a stray ` here\n  - Then `web/gone.js` here\n', {}, fake), ['web/gone.js']);
+  // A heading and a table row are one line each: a span in one never wraps onto the next line
+  assert.deepEqual(missingFromReadme('## A stray ` here\nThen `web/gone.js` here.\n', {}, fake), ['web/gone.js']);
+  assert.deepEqual(missingFromReadme('Some prose with a stray ` here\n# Then `web/gone.js`\n', {}, fake), ['web/gone.js']);
+  assert.deepEqual(missingFromReadme('| A stray ` here | x |\n| `web/gone.js` | y |\n', {}, fake), ['web/gone.js']);
+  assert.deepEqual(missingFromReadme('| A stray ` here | x |\r\n| `web/gone.js` | y |\r\n', {}, fake), ['web/gone.js']);
+  // A span still wraps onto a list item's next line when that line doesn't start a new block
+  assert.deepEqual(missingFromReadme('- Set `QODO_DRY_RUN=1\n  npm test` and see `scripts/gone.mjs`.\n', { test: 'x' }, fake), ['scripts/gone.mjs']);
+});
+
 test('a path with a .. part is not counted as an existing repo path, even when it exists on disk (blind review)', () => {
   assert.deepEqual(missingFromReadme('See `web/../../`.', {}, disk), ['web/../../']);
   assert.deepEqual(missingFromReadme('`docs/../AGENTS.md` `scripts/../web/*.js`', {}, disk), ['docs/../AGENTS.md', 'scripts/../web/*.js']);
