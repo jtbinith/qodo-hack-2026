@@ -88,6 +88,12 @@ test('tokens that are not repo paths are ignored: names, settings, ~/ paths, URL
   assert.deepEqual(missingFromReadme(text, fakeScripts, fake), []);
 });
 
+test('a real script named at the end of a sentence is not reported missing (blind review)', () => {
+  const text = 'To start the site, run npm run serve. Then open it.\nFor the unit tests, use npm run test:unit.\n';
+  assert.deepEqual(missingFromReadme(text, { serve: 'x', 'test:unit': 'x' }, fake), []);
+  assert.deepEqual(missingFromReadme('Then run npm run test:gone.', fakeScripts, fake), ['npm run test:gone']);
+});
+
 test('paths inside fenced blocks are not read as inline spans', () => {
   const text = ['```mermaid', 'A[`scripts/gone.mjs`] --> B', '```', '```sh', 'cat `web/gone.js`', '```'].join('\n');
   assert.deepEqual(missingFromReadme(text, fakeScripts, fake), []);
