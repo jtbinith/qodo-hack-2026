@@ -5,8 +5,9 @@ const FOLDERS = /^(scripts|web|docs|tests)\//;
 const TOP_LEVEL = /^[\w.-]+(\/|\.[A-Za-z0-9]+)$/; // AGENTS.md, .github/: one name ending in / or with an extension
 const VALUE_FLAGS = ['--prefix', '-C', '--workspace', '-w']; // npm run flags whose value can be the next word
 const VALUE_FLAG = `(?:${VALUE_FLAGS.join('|')})(?![^\\s\`])`;
-const FLAG = `(?:${VALUE_FLAG}\\s+[^\\s\`]+|(?!${VALUE_FLAG})-[^\\s\`]*)\\s+`;
-const COMMAND = new RegExp(`\\bnpm\\s+(test\\b|run\\s+(?:${FLAG})*([\\w@](?:[\\w:.@/-]*[\\w@/-])?))`, 'g');
+// A command ends with its line: the gaps inside it are spaces or tabs, never a line break
+const FLAG = `(?:${VALUE_FLAG}[ \\t]+[^\\s\`]+|(?!${VALUE_FLAG})-[^\\s\`]*)[ \\t]+`;
+const COMMAND = new RegExp(`\\bnpm[ \\t]+(test\\b|run[ \\t]+(?:${FLAG})*([\\w@](?:[\\w:.@/-]*[\\w@/-])?))`, 'g');
 
 export function missingFromReadme(text, scripts, { exists, list }) {
   const missing = [];
