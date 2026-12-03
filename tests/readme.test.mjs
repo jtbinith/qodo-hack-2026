@@ -160,6 +160,25 @@ test('a span ends with its list item, heading or table row, so a stray backtick 
   assert.deepEqual(missingFromReadme('- Set `QODO_DRY_RUN=1\n  npm test` and see `scripts/gone.mjs`.\n', { test: 'x' }, fake), ['scripts/gone.mjs']);
 });
 
+test('the lines of one blockquote are one block, so a span wraps within it and a missing path after it is still reported (blind review)', () => {
+  assert.deepEqual(missingFromReadme('> Set `QODO_DRY_RUN=1\n> npm test` and see `scripts/gone.mjs`.\n', { test: 'x' }, fake), ['scripts/gone.mjs']);
+  assert.deepEqual(missingFromReadme('> Set `QODO_DRY_RUN=1\r\n> npm test` and see `scripts/gone.mjs`.\r\n', { test: 'x' }, fake), ['scripts/gone.mjs']);
+  // A quote still ends a block before it, a blank > line ends a span within it, and a list item or heading in it starts one
+  assert.deepEqual(missingFromReadme('Some prose with a stray ` here\n> Then `web/gone.js` here\n', {}, fake), ['web/gone.js']);
+  assert.deepEqual(missingFromReadme('> A stray ` here\n>\n> Then `web/gone.js` here\n', {}, fake), ['web/gone.js']);
+  assert.deepEqual(missingFromReadme('> A stray ` here\n> - Then `web/gone.js` here\n', {}, fake), ['web/gone.js']);
+  assert.deepEqual(missingFromReadme('> ## A stray ` here\n> Then `web/gone.js` here\n', {}, fake), ['web/gone.js']);
+});
+
+test('a numbered line starts a block only at 1 or as the next item of a list, as in CommonMark (blind review)', () => {
+  assert.deepEqual(missingFromReadme('Set `QODO_DRY_RUN=1\n2) npm test` and see `scripts/gone.mjs`.\n', { test: 'x' }, fake), ['scripts/gone.mjs']);
+  assert.deepEqual(missingFromReadme('Set `QODO_DRY_RUN=1\n14. npm test` and see `scripts/gone.mjs`.\n', { test: 'x' }, fake), ['scripts/gone.mjs']);
+  // 1. still starts a list after prose, and each next item of a list starts its own block
+  assert.deepEqual(missingFromReadme('Some prose with a stray ` here\n1. Then `web/gone.js` here\n', {}, fake), ['web/gone.js']);
+  assert.deepEqual(missingFromReadme('1. One\n2. A stray ` here\n3. Then `web/gone.js` here\n', {}, fake), ['web/gone.js']);
+  assert.deepEqual(missingFromReadme('- One\n- A stray ` here\n2. Then `web/gone.js` here\n', {}, fake), ['web/gone.js']);
+});
+
 test('a path with a .. part is not counted as an existing repo path, even when it exists on disk (blind review)', () => {
   assert.deepEqual(missingFromReadme('See `web/../../`.', {}, disk), ['web/../../']);
   assert.deepEqual(missingFromReadme('`docs/../AGENTS.md` `scripts/../web/*.js`', {}, disk), ['docs/../AGENTS.md', 'scripts/../web/*.js']);
