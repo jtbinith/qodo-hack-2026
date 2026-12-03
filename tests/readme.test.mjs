@@ -94,6 +94,11 @@ test('a real script named at the end of a sentence is not reported missing (blin
   assert.deepEqual(missingFromReadme('Then run npm run test:gone.', fakeScripts, fake), ['npm run test:gone']);
 });
 
+test('npm run --silent <name> checks <name>, not the flag (blind review)', () => {
+  assert.deepEqual(missingFromReadme('```sh\nnpm run --silent test:unit\n```\n', { 'test:unit': 'x' }, fake), []);
+  assert.deepEqual(missingFromReadme('npm run -s --silent test:gone', fakeScripts, fake), ['npm run test:gone']);
+});
+
 test('paths inside fenced blocks are not read as inline spans', () => {
   const text = ['```mermaid', 'A[`scripts/gone.mjs`] --> B', '```', '```sh', 'cat `web/gone.js`', '```'].join('\n');
   assert.deepEqual(missingFromReadme(text, fakeScripts, fake), []);
