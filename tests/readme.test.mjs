@@ -105,6 +105,12 @@ test('a flag that takes a value is skipped with its value, and a bare flag is no
   assert.deepEqual(missingFromReadme('Add `npm run --silent` to quiet it.\n', {}, fake), []);
 });
 
+test('a command ends with its line: a bare npm run or flag at the end of one does not take the next line as its name (Qodo)', () => {
+  assert.deepEqual(missingFromReadme('```sh\nnpm run --silent\nnpm run test:gone\n```\n', {}, fake), ['npm run test:gone']);
+  assert.deepEqual(missingFromReadme('```sh\nnpm run --prefix\nnpm run test:gone\n```\n', {}, fake), ['npm run test:gone']);
+  assert.deepEqual(missingFromReadme('```sh\nnpm run\nnpm run test:gone\n```\n', {}, fake), ['npm run test:gone']);
+});
+
 test('backticks pair left to right: a missing path right after a span with a space is still reported (blind review)', () => {
   const text = 'Run `npm test`/`tests/gone.test.mjs` before pushing.\n';
   assert.deepEqual(missingFromReadme(text, { test: 'x' }, fake), ['tests/gone.test.mjs']);
