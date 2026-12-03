@@ -42,20 +42,33 @@ export function missingFromReadme(text, scripts, { exists, list }) {
   return missing;
 }
 
-// A line that starts a new block: a heading, a list item (- * + or 1. 1)), a quote or a table row
-const BLOCK_START = /^[ \t]*(?:#{1,6}(?:[ \t]|\r?$)|[-*+][ \t]|\d+[.)][ \t]|>|\|)/;
+// A line that starts a new block: a heading, a bullet item (- * +) or a table row. A numbered item (1. 1)) starts
+// one too, but only at 1 or as the next item of a list: as in CommonMark, "14. " in a wrapped line is prose
+const BLOCK_START = /^[ \t]*(?:#{1,6}(?:[ \t]|\r?$)|[-*+][ \t]|\|)/;
+const NUMBERED = /^[ \t]*(\d+)[.)][ \t]/;
+const LIST_ITEM = /^[ \t]*(?:[-*+]|\d+[.)])[ \t]/;
 // A heading or a table row is one line, so a block never runs on past it
 const ONE_LINE = /^[ \t]*(?:#{1,6}(?:[ \t]|\r?$)|\|)/;
+// A quote line's > markers (nested quotes count as one quote)
+const QUOTE = /^(?:[ \t]*>[ \t]?)+/;
 
 // The text's Markdown blocks, as in a paragraph a span can wrap within. A blank line (\n or \r\n) ends a block, a
-// BLOCK_START line starts one and a ONE_LINE line is one on its own
+// block-starting line starts one and a ONE_LINE line is one on its own. A quote's lines are read without their >
+// markers: a quote starts a block, its next lines carry on that block, and a blank > line ends it
 function blocks(text) {
   const out = [];
   let lines = [];
+  let list = false; // the open block is a list item, so a numbered line after it is the next item
+  let quote = false; // the open block started inside a quote
   const end = () => { if (lines.length) out.push(lines.join('\n')); lines = []; };
-  for (const line of text.split('\n')) {
+  for (const raw of text.split('\n')) {
+    const marker = raw.match(QUOTE);
+    const line = marker ? raw.slice(marker[0].length) : raw;
+    if (marker && !quote) end();
     if (/^[ \t]*\r?$/.test(line)) { end(); continue; }
-    if (BLOCK_START.test(line)) end();
+    const numbered = line.match(NUMBERED);
+    if (BLOCK_START.test(line) || (numbered && (Number(numbered[1]) === 1 || list))) end();
+    if (!lines.length) { list = LIST_ITEM.test(line); quote = Boolean(marker); }
     lines.push(line);
     if (ONE_LINE.test(line)) end();
   }
