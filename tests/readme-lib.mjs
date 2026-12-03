@@ -30,13 +30,37 @@ export function missingFromReadme(text, scripts, { exists, list }) {
   // Spans are paired left to right, then a span with a space in it is skipped. Matching only space-free spans would
   // pair one span's closing backtick with the next one's opening backtick. As in Markdown, a run of N backticks
   // opens a span that closes at the next run of exactly N (``a`b``), and a run that never closes is plain text.
-  // A span may wrap onto the next line but ends with its paragraph, so it never crosses a blank line (\n or \r\n)
-  for (const [, , token] of inline.matchAll(/(?<!`)(`+)(?!`)((?:[^\n]|\n(?![ \t]*\r?\n))*?[^`\n])\1(?!`)/g)) {
-    if (/\s/.test(token)) continue;
-    if (!FOLDERS.test(token) && !TOP_LEVEL.test(token)) continue;
-    if (!pathExists(token, exists, list)) add(token);
+  // A span may wrap onto the next line but ends with its block (see blocks), so a stray backtick never pairs with
+  // one in the next block
+  for (const block of blocks(inline)) {
+    for (const [, , token] of block.matchAll(/(?<!`)(`+)(?!`)([\s\S]*?[^`\n])\1(?!`)/g)) {
+      if (/\s/.test(token)) continue;
+      if (!FOLDERS.test(token) && !TOP_LEVEL.test(token)) continue;
+      if (!pathExists(token, exists, list)) add(token);
+    }
   }
   return missing;
+}
+
+// A line that starts a new block: a heading, a list item (- * + or 1. 1)), a quote or a table row
+const BLOCK_START = /^[ \t]*(?:#{1,6}(?:[ \t]|\r?$)|[-*+][ \t]|\d+[.)][ \t]|>|\|)/;
+// A heading or a table row is one line, so a block never runs on past it
+const ONE_LINE = /^[ \t]*(?:#{1,6}(?:[ \t]|\r?$)|\|)/;
+
+// The text's Markdown blocks, as in a paragraph a span can wrap within. A blank line (\n or \r\n) ends a block, a
+// BLOCK_START line starts one and a ONE_LINE line is one on its own
+function blocks(text) {
+  const out = [];
+  let lines = [];
+  const end = () => { if (lines.length) out.push(lines.join('\n')); lines = []; };
+  for (const line of text.split('\n')) {
+    if (/^[ \t]*\r?$/.test(line)) { end(); continue; }
+    if (BLOCK_START.test(line)) end();
+    lines.push(line);
+    if (ONE_LINE.test(line)) end();
+  }
+  end();
+  return out;
 }
 
 // A * is expanded in the last part only (D-62): the path passes when at least one entry in its folder matches
