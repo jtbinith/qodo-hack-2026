@@ -131,6 +131,13 @@ test('a span wrapped onto the next line is one span, so a missing path after it 
   assert.deepEqual(missingFromReadme('A stray ` here.\n\nThen `web/gone.js` here.\n', {}, fake), ['web/gone.js']);
 });
 
+test('a blank line with Windows line endings ends a span too, so a missing path after it is still reported (Qodo)', () => {
+  assert.deepEqual(missingFromReadme('A stray ` here.\r\n\r\nThen `web/gone.js` here.\r\n', {}, fake), ['web/gone.js']);
+  assert.deepEqual(missingFromReadme('A stray ` here.\r\n \t\r\nThen `web/gone.js` here.\r\n', {}, fake), ['web/gone.js']);
+  // A span still wraps across one CRLF line break
+  assert.deepEqual(missingFromReadme('Set `QODO_DRY_RUN=1\r\nnpm test` and see `scripts/gone.mjs`.\r\n', { test: 'x' }, fake), ['scripts/gone.mjs']);
+});
+
 test('a path with a .. part is not counted as an existing repo path, even when it exists on disk (blind review)', () => {
   assert.deepEqual(missingFromReadme('See `web/../../`.', {}, disk), ['web/../../']);
   assert.deepEqual(missingFromReadme('`docs/../AGENTS.md` `scripts/../web/*.js`', {}, disk), ['docs/../AGENTS.md', 'scripts/../web/*.js']);
