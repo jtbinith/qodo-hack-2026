@@ -105,6 +105,13 @@ test('a flag that takes a value is skipped with its value, and a bare flag is no
   assert.deepEqual(missingFromReadme('Add `npm run --silent` to quiet it.\n', {}, fake), []);
 });
 
+test('a quoted flag value with a space is skipped whole, separate or after = (Qodo)', () => {
+  assert.deepEqual(missingFromReadme('npm run --prefix "web dir" serve\n', { serve: 'x' }, fake), []);
+  assert.deepEqual(missingFromReadme("npm run -w 'my pkg' test:gone\n", fakeScripts, fake), ['npm run test:gone']);
+  assert.deepEqual(missingFromReadme("npm run --prefix='web dir' test:gone\n", fakeScripts, fake), ['npm run test:gone']);
+  assert.deepEqual(missingFromReadme('npm run --prefix=web"/my dir" serve\n', { serve: 'x' }, fake), []);
+});
+
 test('a command ends with its line: a bare npm run or flag at the end of one does not take the next line as its name (Qodo)', () => {
   assert.deepEqual(missingFromReadme('```sh\nnpm run --silent\nnpm run test:gone\n```\n', {}, fake), ['npm run test:gone']);
   assert.deepEqual(missingFromReadme('```sh\nnpm run --prefix\nnpm run test:gone\n```\n', {}, fake), ['npm run test:gone']);
