@@ -5,8 +5,11 @@ const FOLDERS = /^(scripts|web|docs|tests)\//;
 const TOP_LEVEL = /^[\w.-]+(\/|\.[A-Za-z0-9]+)$/; // AGENTS.md, .github/: one name ending in / or with an extension
 const VALUE_FLAGS = ['--prefix', '-C', '--workspace', '-w']; // npm run flags whose value can be the next word
 const VALUE_FLAG = `(?:${VALUE_FLAGS.join('|')})(?![^\\s\`])`;
+// One piece of a shell word: a plain character, or a whole "…" or '…' part, spaces and all. A quote that never
+// closes on its line ends the word, and a word never runs past a backtick
+const WORD = `(?:[^\\s\`"']|"[^"\`\\n]*"|'[^'\`\\n]*')`;
 // A command ends with its line: the gaps inside it are spaces or tabs, never a line break
-const FLAG = `(?:${VALUE_FLAG}[ \\t]+[^\\s\`]+|(?!${VALUE_FLAG})-[^\\s\`]*)[ \\t]+`;
+const FLAG = `(?:${VALUE_FLAG}[ \\t]+${WORD}+|(?!${VALUE_FLAG})-${WORD}*)[ \\t]+`;
 const COMMAND = new RegExp(`\\bnpm[ \\t]+(test\\b|run[ \\t]+(?:${FLAG})*([\\w@](?:[\\w:.@/-]*[\\w@/-])?))`, 'g');
 
 export function missingFromReadme(text, scripts, { exists, list }) {
