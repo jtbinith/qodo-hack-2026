@@ -27,8 +27,8 @@ export function missingFromReadme(text, scripts, { exists, list }) {
   // Spans are paired left to right, then a span with a space in it is skipped. Matching only space-free spans would
   // pair one span's closing backtick with the next one's opening backtick. As in Markdown, a run of N backticks
   // opens a span that closes at the next run of exactly N (``a`b``), and a run that never closes is plain text.
-  // A span may wrap onto the next line but ends with its paragraph, so it never crosses a blank line
-  for (const [, , token] of inline.matchAll(/(?<!`)(`+)(?!`)((?:[^\n]|\n(?![ \t]*\n))*?[^`\n])\1(?!`)/g)) {
+  // A span may wrap onto the next line but ends with its paragraph, so it never crosses a blank line (\n or \r\n)
+  for (const [, , token] of inline.matchAll(/(?<!`)(`+)(?!`)((?:[^\n]|\n(?![ \t]*\r?\n))*?[^`\n])\1(?!`)/g)) {
     if (/\s/.test(token)) continue;
     if (!FOLDERS.test(token) && !TOP_LEVEL.test(token)) continue;
     if (!pathExists(token, exists, list)) add(token);
