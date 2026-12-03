@@ -3,14 +3,20 @@
 // returns each missing command ("npm run <name>", "npm test") and path, in the order the README names them
 const FOLDERS = /^(scripts|web|docs|tests)\//;
 const TOP_LEVEL = /^[\w.-]+(\/|\.[A-Za-z0-9]+)$/; // AGENTS.md, .github/: one name ending in / or with an extension
+const VALUE_FLAGS = ['--prefix', '-C', '--workspace', '-w']; // npm run flags whose value can be the next word
+const VALUE_FLAG = `(?:${VALUE_FLAGS.join('|')})(?![^\\s\`])`;
+const FLAG = `(?:${VALUE_FLAG}\\s+[^\\s\`]+|(?!${VALUE_FLAG})-[^\\s\`]*)\\s+`;
+const COMMAND = new RegExp(`\\bnpm\\s+(test\\b|run\\s+(?:${FLAG})*([\\w@](?:[\\w:.@/-]*[\\w@/-])?))`, 'g');
 
 export function missingFromReadme(text, scripts, { exists, list }) {
   const missing = [];
   const add = (what) => { if (!missing.includes(what)) missing.push(what); };
 
-  // Commands, anywhere in the file, fenced blocks included (D-64). A name doesn't end in . or :, so a full stop
-  // after a command in prose isn't read as part of it. Flags before the name (--, -s, --silent) are skipped
-  for (const m of text.matchAll(/\bnpm\s+(test\b|run\s+(?:-\S*\s+)*([\w:.@/-]*[\w@/-]))/g)) {
+  // Commands, anywhere in the file, fenced blocks included (D-64). A name doesn't start with - or end in . or :, so
+  // a full stop after a command in prose isn't read as part of it. Flags before the name (--, -s, --silent,
+  // --prefix=web) are skipped, a VALUE_FLAGS flag with the word after it. A flag ends at a backtick, so a span's
+  // closing backtick and the prose after it are never read as a name
+  for (const m of text.matchAll(COMMAND)) {
     const name = m[2] ?? 'test';
     if (!Object.hasOwn(scripts, name)) add(m[2] ? `npm run ${name}` : 'npm test');
   }
