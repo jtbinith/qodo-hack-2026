@@ -104,6 +104,11 @@ test('backticks pair left to right: a missing path right after a span with a spa
   assert.deepEqual(missingFromReadme(text, { test: 'x' }, fake), ['tests/gone.test.mjs']);
 });
 
+test('a path with a .. part is not counted as an existing repo path, even when it exists on disk (blind review)', () => {
+  assert.deepEqual(missingFromReadme('See `web/../../`.', {}, disk), ['web/../../']);
+  assert.deepEqual(missingFromReadme('`docs/../AGENTS.md` `scripts/../web/*.js`', {}, disk), ['docs/../AGENTS.md', 'scripts/../web/*.js']);
+});
+
 test('paths inside fenced blocks are not read as inline spans', () => {
   const text = ['```mermaid', 'A[`scripts/gone.mjs`] --> B', '```', '```sh', 'cat `web/gone.js`', '```'].join('\n');
   assert.deepEqual(missingFromReadme(text, fakeScripts, fake), []);
