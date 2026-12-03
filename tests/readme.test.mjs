@@ -99,6 +99,12 @@ test('npm run --silent <name> checks <name>, not the flag (blind review)', () =>
   assert.deepEqual(missingFromReadme('npm run -s --silent test:gone', fakeScripts, fake), ['npm run test:gone']);
 });
 
+test('a flag that takes a value is skipped with its value, and a bare flag is not read as a name (blind review)', () => {
+  assert.deepEqual(missingFromReadme('npm run --prefix web serve\n', { serve: 'x' }, fake), []);
+  assert.deepEqual(missingFromReadme('npm run -w web --prefix=web test:gone\n', fakeScripts, fake), ['npm run test:gone']);
+  assert.deepEqual(missingFromReadme('Add `npm run --silent` to quiet it.\n', {}, fake), []);
+});
+
 test('backticks pair left to right: a missing path right after a span with a space is still reported (blind review)', () => {
   const text = 'Run `npm test`/`tests/gone.test.mjs` before pushing.\n';
   assert.deepEqual(missingFromReadme(text, { test: 'x' }, fake), ['tests/gone.test.mjs']);
