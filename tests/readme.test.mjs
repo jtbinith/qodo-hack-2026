@@ -112,6 +112,13 @@ test('a ``double-backtick`` span closes on a run of the same length, so a missin
     ['web/gone.js', 'docs/gone.md']);
 });
 
+test('a span wrapped onto the next line is one span, so a missing path after it is still reported (blind review)', () => {
+  const text = 'Set `QODO_DRY_RUN=1\nnpm test` and see `scripts/gone.mjs`.\n';
+  assert.deepEqual(missingFromReadme(text, { test: 'x' }, fake), ['scripts/gone.mjs']);
+  // A span ends with its paragraph: a stray backtick doesn't pair across a blank line
+  assert.deepEqual(missingFromReadme('A stray ` here.\n\nThen `web/gone.js` here.\n', {}, fake), ['web/gone.js']);
+});
+
 test('a path with a .. part is not counted as an existing repo path, even when it exists on disk (blind review)', () => {
   assert.deepEqual(missingFromReadme('See `web/../../`.', {}, disk), ['web/../../']);
   assert.deepEqual(missingFromReadme('`docs/../AGENTS.md` `scripts/../web/*.js`', {}, disk), ['docs/../AGENTS.md', 'scripts/../web/*.js']);
