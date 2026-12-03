@@ -104,6 +104,14 @@ test('backticks pair left to right: a missing path right after a span with a spa
   assert.deepEqual(missingFromReadme(text, { test: 'x' }, fake), ['tests/gone.test.mjs']);
 });
 
+test('a ``double-backtick`` span closes on a run of the same length, so a missing path after it is still reported (blind review)', () => {
+  const text = 'Run ``npm test`` and read `tests/gone.test.mjs` first.\n';
+  assert.deepEqual(missingFromReadme(text, { test: 'x' }, fake), ['tests/gone.test.mjs']);
+  // A span may hold a shorter run of backticks, and a run that is never closed is plain text
+  assert.deepEqual(missingFromReadme('`` a`b `` then `web/gone.js`, and ``` alone, then `docs/gone.md`', {}, fake),
+    ['web/gone.js', 'docs/gone.md']);
+});
+
 test('a path with a .. part is not counted as an existing repo path, even when it exists on disk (blind review)', () => {
   assert.deepEqual(missingFromReadme('See `web/../../`.', {}, disk), ['web/../../']);
   assert.deepEqual(missingFromReadme('`docs/../AGENTS.md` `scripts/../web/*.js`', {}, disk), ['docs/../AGENTS.md', 'scripts/../web/*.js']);
