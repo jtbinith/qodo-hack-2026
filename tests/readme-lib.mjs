@@ -8,8 +8,9 @@ export function missingFromReadme(text, scripts, { exists, list }) {
   const missing = [];
   const add = (what) => { if (!missing.includes(what)) missing.push(what); };
 
-  // Commands, anywhere in the file, fenced blocks included (D-64)
-  for (const m of text.matchAll(/\bnpm\s+(test\b|run\s+(?:--\s+)?([\w:.@/-]+))/g)) {
+  // Commands, anywhere in the file, fenced blocks included (D-64). A name doesn't end in . or :, so a full stop
+  // after a command in prose isn't read as part of it
+  for (const m of text.matchAll(/\bnpm\s+(test\b|run\s+(?:--\s+)?([\w:.@/-]*[\w@/-]))/g)) {
     const name = m[2] ?? 'test';
     if (!Object.hasOwn(scripts, name)) add(m[2] ? `npm run ${name}` : 'npm test');
   }
