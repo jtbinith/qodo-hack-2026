@@ -180,6 +180,7 @@ npm run test:browsers:live  # the same browser tests against the real room serve
 - [Architecture](docs/ARCHITECTURE.md): how it's built and every message between devices
 - [Threat model](docs/THREAT-MODEL.md): how it could be attacked
 - [Testing](docs/TESTING.md): how it's tested
+- [Wireframes (Figma)](https://www.figma.com/design/GWzzg3dQFdihCHU5IUKXQ2): every screen, from the first sketches
 - Coding-agent instructions: [AGENTS.md](AGENTS.md)
 - Evidence: [the proof run](evidence/proof-run/README.md) behind my final post's numbers and [the fresh setup log](evidence/fresh-setup/log.md)
 
